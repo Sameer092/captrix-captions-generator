@@ -1,0 +1,72 @@
+{
+  "expo": {
+    "name": "Captrix",
+    "slug": "captrix",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "captrix",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0B0B12"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.captrix.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Captrix needs camera access to record videos for captioning.",
+        "NSMicrophoneUsageDescription": "Captrix needs microphone access to record audio for caption generation.",
+        "NSPhotoLibraryUsageDescription": "Captrix needs photo library access to import videos.",
+        "NSPhotoLibraryAddUsageDescription": "Captrix needs permission to save captioned videos to your library."
+      }
+    },
+    "android": {
+      "package": "com.captrix.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B0B12"
+      },
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "READ_MEDIA_VIDEO"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Captrix to access your camera to record videos."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Captrix to access your photos to import videos."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow Captrix to save videos to your photo library.",
+          "savePhotosPermission": "Allow Captrix to save videos to your photo library.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ]
+    ],
+    "extra": {
+      "firebaseApiKey": "AIzaSyAAxz38iwtFmzKjjOqiGPPibXEkmyoUiug",
+      "firebaseAuthDomain": "captrix-dev.firebaseapp.com",
+      "firebaseProjectId": "captrix-dev",
+      "firebaseStorageBucket": "captrix-dev.firebasestorage.app",
+      "firebaseMessagingSenderId": "831944460917",
+      "firebaseAppId": "1:831944460917:web:162d029c0fc8c02b5dc63c",
+      "googleExpoClientId": "YOUR_EXPO_GO_GOOGLE_CLIENT_ID",
+      "googleIosClientId": "YOUR_IOS_GOOGLE_CLIENT_ID",
+      "googleAndroidClientId": "YOUR_ANDROID_GOOGLE_CLIENT_ID",
+      "googleWebClientId": "YOUR_WEB_GOOGLE_CLIENT_ID",
+      "backendUrl": "http://192.168.100.37:4000"
+    }
+  }
+}
