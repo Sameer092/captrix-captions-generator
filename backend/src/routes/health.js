@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import fs from 'node:fs';
+import { transcribeQueue, exportQueue } from '../services/queue.js';
 
 const router = Router();
 
@@ -15,6 +16,16 @@ router.get('/', (_req, res) => {
       binExists: whisperBin ? fs.existsSync(whisperBin) : false,
       model: whisperModel,
       modelExists: whisperModel ? fs.existsSync(whisperModel) : false,
+    },
+    queues: {
+      transcribe: {
+        active: transcribeQueue.active,
+        pending: transcribeQueue.pending,
+      },
+      export: {
+        active: exportQueue.active,
+        pending: exportQueue.pending,
+      },
     },
   });
 });

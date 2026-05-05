@@ -6,7 +6,14 @@ import { fileURLToPath } from 'node:url';
 import { uploadVideo } from '../middleware/upload.js';
 import { verifyFirebaseToken } from '../middleware/auth.js';
 import { burnSubtitles } from '../services/ffmpeg.js';
+import { exportQueue } from '../services/queue.js';
 import { segmentsToAss } from '../utils/ass.js';
+import {
+  segmentsToWords,
+  generateRollingWindow,
+} from '../utils/rolling.js';
+import { applyTrim, applyTrimToWords } from '../utils/trim.js';
+import { decorateText, decorateWords } from '../utils/emojis.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -34,19 +41,104 @@ router.post(
       return res.status(400).json({ error: 'segments_required' });
     }
 
+    let wordsArr = null;
+    if (req.body.words) {
+      try {
+        const parsed = JSON.parse(req.body.words);
+        if (Array.isArray(parsed) && parsed.length > 0) wordsArr = parsed;
+      } catch {
+        return res.status(400).json({ error: 'invalid_words' });
+      }
+    }
+
+    let captionStyle = null;
+    if (req.body.style) {
+      try {
+        captionStyle = JSON.parse(req.body.style);
+      } catch {
+        return res.status(400).json({ error: 'invalid_style' });
+      }
+    }
+
+    const N = parseInt(req.body.wordsPerCaption || '0', 10) || 0;
+    const trimStartMs = Math.max(
+      0,
+      parseInt(req.body.trimStartMs || '0', 10) || 0
+    );
+    const trimEndMs = Math.max(
+      0,
+      parseInt(req.body.trimEndMs || '0', 10) || 0
+    );
+    const useEmoji = String(req.body.autoEmoji || '').toLowerCase() === 'true';
+
+    // 1. Choose source words for rolling, or sentences for static. Apply
+    //    auto-emoji decoration on the source so the same word picks up
+    //    the same emoji in every event it appears in.
+    let sourceWords =
+      wordsArr || (N > 0 ? segmentsToWords(segments) : null);
+    let workingSegments = segments;
+    if (useEmoji) {
+      if (sourceWords) sourceWords = decorateWords(sourceWords);
+      workingSegments = segments.map((s) => ({
+        ...s,
+        text: decorateText(s.text),
+      }));
+    }
+
+    // 2. Apply trim BEFORE rolling so we don't waste cycles on events that
+    //    will be dropped, and so the indexes line up.
+    if (trimStartMs > 0 || trimEndMs > 0) {
+      if (sourceWords) {
+        sourceWords = applyTrimToWords(sourceWords, trimStartMs, trimEndMs);
+      }
+      workingSegments = applyTrim(workingSegments, trimStartMs, trimEndMs);
+    }
+
+    // 3. Build final caption events.
+    const finalSegments =
+      N > 0 && sourceWords
+        ? generateRollingWindow(sourceWords, N)
+        : workingSegments;
+
+    if (finalSegments.length === 0) {
+      return res
+        .status(400)
+        .json({ error: 'empty_after_trim', detail: 'No captions inside trim window.' });
+    }
+
     const jobDir = path.join(UPLOADS, `export-${Date.now()}`);
     fs.mkdirSync(jobDir, { recursive: true });
     const assPath = path.join(jobDir, 'captions.ass');
-    fs.writeFileSync(assPath, segmentsToAss(segments), 'utf8');
+
+    fs.writeFileSync(
+      assPath,
+      segmentsToAss(finalSegments, { captionStyle }),
+      'utf8'
+    );
+    console.log(
+      `[export] mode=${N > 0 ? `rolling(N=${N})` : 'static'} ` +
+        `style=${captionStyle?.preset ?? 'default'} ` +
+        `emoji=${useEmoji} ` +
+        `trim=[${trimStartMs}-${trimEndMs || '∞'}] ` +
+        `events=${finalSegments.length} ` +
+        `queue(active=${exportQueue.active}, pending=${exportQueue.pending})`
+    );
 
     try {
-      const out = await burnSubtitles(file.path, assPath, OUTPUTS);
-      // strip absolute path; client downloads via /files/outputs/...
+      const out = await exportQueue.enqueue(() =>
+        burnSubtitles(file.path, assPath, OUTPUTS, {
+          trimStartMs,
+          trimEndMs,
+        })
+      );
       const rel = '/files/outputs/' + path.basename(out);
       res.json({ file: rel });
     } catch (e) {
       console.error('[export] error:', e);
-      res.status(500).json({ error: 'export_failed', detail: String(e?.message ?? e) });
+      res.status(500).json({
+        error: 'export_failed',
+        detail: String(e?.message ?? e),
+      });
     } finally {
       try {
         fs.rmSync(jobDir, { recursive: true, force: true });

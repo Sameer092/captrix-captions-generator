@@ -45,14 +45,21 @@ export const runWhisper = (wavPath, opts = {}) =>
       path.basename(wavPath, path.extname(wavPath))
     );
 
+    // -ml 1 + -sow forces whisper to emit ONE WORD PER SEGMENT with the
+    // word's true start/end timestamps (instead of sentence-level chunks
+    // we then have to interpolate inside). Captions stay in sync with the
+    // audio even when Whisper would otherwise round sentence boundaries
+    // out to the nearest pause.
     const args = [
       '-m', model,
       '-f', wavPath,
       '-l', language,
       '-t', threads,
-      '-oj',          // write JSON next to the WAV
-      '-of', outBase, // base name for the output files
-      '-pp',          // print progress to stderr
+      '-oj',           // write JSON next to the WAV
+      '-of', outBase,  // base name for the output files
+      '-ml', '1',      // max segment length: 1 char (with -sow ⇒ 1 word/seg)
+      '-sow',          // split on word boundary
+      '-pp',           // print progress to stderr
     ];
 
     // An initial-prompt biases Whisper's vocabulary. For Hinglish (code-

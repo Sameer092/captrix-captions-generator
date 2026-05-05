@@ -7,6 +7,8 @@ import { uploadVideo } from '../middleware/upload.js';
 import { verifyFirebaseToken } from '../middleware/auth.js';
 import { extractWav } from '../services/ffmpeg.js';
 import { runWhisper } from '../services/whisper.js';
+import { transcribeQueue } from '../services/queue.js';
+import { groupWordsIntoSentences } from '../utils/group.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,13 +30,32 @@ router.post(
 
     try {
       const wav = await extractWav(file.path, tmpDir);
-      const { language: detected, segments } = await runWhisper(wav, {
-        language,
-      });
+
+      // Whisper is heavy. Serialise concurrent requests so two clients
+      // hitting the backend at the same time don't tank each other's
+      // throughput by competing for Metal.
+      console.log(
+        `[transcribe] queue: active=${transcribeQueue.active} pending=${transcribeQueue.pending}`
+      );
+      const { language: detected, segments: rawWords } = await transcribeQueue.enqueue(
+        () => runWhisper(wav, { language })
+      );
+
+      // Whisper now returns one word per segment with accurate timestamps.
+      // The mobile app uses these for rolling captions (precise sync) and
+      // shows grouped sentences in the editor for human-friendly editing.
+      const words = rawWords.map((w, i) => ({
+        text: w.text,
+        startMs: w.startMs,
+        endMs: w.endMs,
+        id: `w_${i}`,
+      }));
+      const segments = groupWordsIntoSentences(words);
 
       res.json({
         language: detected,
-        segments,
+        segments, // grouped sentences for the editor UI
+        words,    // raw word-level timings for rolling / animation
       });
     } catch (e) {
       console.error('[transcribe] error:', e);

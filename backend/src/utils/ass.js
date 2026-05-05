@@ -6,29 +6,10 @@
  * has with inline styling.
  *
  * Colour format: ASS uses &HAABBGGRR (note: alpha 00 = OPAQUE, FF = transparent).
+ * In overrides like \1c& the alpha byte is omitted: &HBBGGRR.
  */
 
-const DEFAULT_STYLE = {
-  fontName: 'Arial',
-  fontSize: 32,
-  // White text, opaque
-  primaryColour: '&H00FFFFFF',
-  // Outline colour (black, opaque)
-  outlineColour: '&H00000000',
-  // Background fill colour (used when BorderStyle=3); semi-transparent black
-  backColour: '&H80000000',
-  bold: 1,
-  // BorderStyle 3 = "opaque box" behind the text. Outline 1 = a thin box.
-  borderStyle: 3,
-  outline: 2,
-  shadow: 0,
-  // 2 = bottom-center
-  alignment: 2,
-  marginL: 40,
-  marginR: 40,
-  // Distance from the bottom edge in script-resolution units
-  marginV: 80,
-};
+import { resolveStyle } from './styles.js';
 
 const msToAss = (ms) => {
   const totalCs = Math.round(ms / 10); // centiseconds
@@ -62,9 +43,13 @@ const escapeAssText = (text) =>
     .trim();
 
 export const segmentsToAss = (segments, opts = {}) => {
-  const style = { ...DEFAULT_STYLE, ...(opts.style || {}) };
+  // resolveStyle takes the user-facing CaptionStyle (preset, hex colours,
+  // size, position) and returns concrete ASS Style fields plus the BBGGRR
+  // override for the highlight colour.
+  const style = resolveStyle(opts.captionStyle);
   const playResX = opts.playResX || 1280;
   const playResY = opts.playResY || 720;
+  const highlightOverride = style.highlightOverride;
 
   const header = [
     '[Script Info]',
@@ -81,7 +66,7 @@ export const segmentsToAss = (segments, opts = {}) => {
       style.fontName,
       style.fontSize,
       style.primaryColour,
-      '&H000000FF',
+      style.secondaryColour,
       style.outlineColour,
       style.backColour,
       style.bold,
@@ -110,10 +95,55 @@ export const segmentsToAss = (segments, opts = {}) => {
     .map((s) => {
       const start = msToAss(s.startMs);
       const end = msToAss(s.endMs);
-      const text = escapeAssText(s.text);
-      return `Dialogue: 0,${start},${end},Default,,0,0,0,,${text}`;
+      const body =
+        Array.isArray(s.visibleWords) && s.visibleWords.length > 0
+          ? renderRollingBody(
+              s.visibleWords,
+              s.newestIdx ?? s.visibleWords.length - 1,
+              highlightOverride
+            )
+          : escapeAssText(s.text);
+      return `Dialogue: 0,${start},${end},Default,,0,0,0,,${body}`;
     })
     .join('\n');
 
   return header + '\n' + events + '\n';
+};
+
+/**
+ * Build the ASS-formatted body of one rolling event:
+ *   - older words render plain white (already animated in on previous events)
+ *   - the newest word renders in YELLOW with a spring-style scale animation:
+ *       starts at 75% scale, overshoots to 110% by 50ms, settles to 100% by 130ms
+ *   - everything fades in over 60ms to mask boundary seams between events
+ *
+ * Override codes used:
+ *   \fad(in,out)   container fade
+ *   \1c&Hxx&       primary colour (BBGGRR, no alpha)
+ *   \alpha&Hxx&    primary alpha (00 opaque .. FF transparent)
+ *   \fscx \fscy    horizontal/vertical scale, % of font size
+ *   \t(t1,t2, ...) animate listed overrides linearly between t1 and t2 ms
+ *   \r             reset to the line style for following text
+ */
+const renderRollingBody = (visibleWords, newestIdx, highlightOverride) => {
+  const escaped = visibleWords.map(escapeAssText);
+  if (escaped.length === 0) return '';
+  const idx = Math.max(0, Math.min(escaped.length - 1, newestIdx));
+  const olderWords = escaped.slice(0, idx);
+  const newWord = escaped[idx];
+
+  const olderPart = olderWords.length > 0 ? olderWords.join(' ') + ' ' : '';
+
+  // Spring-pop + fade + colour override on the newest word.
+  const colourPart = highlightOverride ? `\\1c${highlightOverride}` : '';
+  const springColour =
+    `{${colourPart}` +
+    '\\alpha&HFF&\\fscx75\\fscy75' +
+    '\\t(0,55,\\alpha&H00&\\fscx112\\fscy112)' +
+    '\\t(55,140,\\fscx100\\fscy100)}';
+  const reset = '{\\r}';
+
+  // \fad(60,0) gives a soft 60ms in-fade on the whole caption — covers
+  // any 1-frame seam between consecutive rolling events.
+  return `{\\fad(60,0)}${olderPart}${springColour}${newWord}${reset}`;
 };

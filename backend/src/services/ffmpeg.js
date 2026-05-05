@@ -90,7 +90,7 @@ export const burnSubtitles = async (
   videoPath,
   subtitlePath,
   outDir,
-  { preset = 'slow', crf = 16 } = {}
+  { preset = 'slow', crf = 16, trimStartMs = 0, trimEndMs = 0 } = {}
 ) => {
   const outPath = path.join(outDir, `captrix-${Date.now()}.mp4`);
 
@@ -126,13 +126,35 @@ export const burnSubtitles = async (
           '-pix_fmt', 'yuv420p',
         ];
 
+  // Optional trim. ffmpeg accepts `-ss` BEFORE `-i` for fast keyframe seek.
+  // We also pass `-accurate_seek` so the cut is sample-precise. The ASS file
+  // has already been shifted to 0-relative timings (see utils/trim.js), so
+  // captions stay aligned after the seek.
+  const trimArgs = [];
+  if (trimStartMs > 0) {
+    trimArgs.push('-ss', (trimStartMs / 1000).toFixed(3));
+  }
+  if (trimEndMs > 0 && trimEndMs > trimStartMs) {
+    const durationSec = (trimEndMs - trimStartMs) / 1000;
+    trimArgs.push('-t', durationSec.toFixed(3));
+  }
+
   try {
     await runFfmpeg(
       [
         '-y',
+        '-accurate_seek',
+        ...trimArgs,
         '-i', videoPath,
         '-vf', vf,
         ...codecArgs,
+        // CRITICAL for lipsync on phone-recorded video: phones (Samsung
+        // especially) record variable-frame-rate streams. Without this
+        // flag the subtitles filter + encoder rebuild frame timing in a
+        // way that drifts vs. the (unmodified, copied) audio stream.
+        // `passthrough` keeps every input frame's PTS verbatim so audio
+        // and video stay locked.
+        '-fps_mode', 'passthrough',
         '-movflags', '+faststart',
         '-c:a', 'copy',
         outPath,
