@@ -53,7 +53,8 @@
           "savePhotosPermission": "Allow Captrix to save videos to your photo library.",
           "isAccessMediaLocationEnabled": false
         }
-      ]
+      ],
+      "expo-font"
     ],
     "extra": {
       "firebaseApiKey": "AIzaSyAAxz38iwtFmzKjjOqiGPPibXEkmyoUiug",
@@ -66,7 +67,7 @@
       "googleIosClientId": "YOUR_IOS_GOOGLE_CLIENT_ID",
       "googleAndroidClientId": "YOUR_ANDROID_GOOGLE_CLIENT_ID",
       "googleWebClientId": "YOUR_WEB_GOOGLE_CLIENT_ID",
-      "backendUrl": "http://192.168.100.37:4000"
+      "backendUrl": "http://192.168.18.82:4000"
     }
   }
 }

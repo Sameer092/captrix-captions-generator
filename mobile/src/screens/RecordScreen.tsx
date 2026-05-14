@@ -62,7 +62,7 @@ export default function RecordScreen() {
       });
       setRecording(false);
       if (video?.uri) {
-        nav.replace('Processing', { videoUri: video.uri });
+        nav.replace('CaptionRange', { videoUri: video.uri });
       }
     } catch (e: any) {
       setRecording(false);

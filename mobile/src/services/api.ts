@@ -1,6 +1,11 @@
 import Constants from 'expo-constants';
 import { getCurrentIdToken } from '@/services/auth';
-import type { CaptionSegment } from '@/types';
+import type {
+  CaptionSegment,
+  CaptionStyle,
+  CutRange,
+  WordTiming,
+} from '@/types';
 
 const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, string>;
 const BASE_URL =
@@ -29,8 +34,18 @@ export const ping = async (): Promise<boolean> => {
  */
 export const transcribeVideo = async (
   localUri: string,
-  language?: string
-): Promise<{ language: string; segments: CaptionSegment[] }> => {
+  opts: {
+    language?: string;
+    captionStartMs?: number;
+    captionEndMs?: number;
+  } = {}
+): Promise<{
+  language: string;
+  segments: CaptionSegment[];
+  words: WordTiming[];
+  captionStartMs: number;
+  captionEndMs: number;
+}> => {
   const form = new FormData();
   // @ts-ignore — RN's FormData accepts {uri, name, type}
   form.append('video', {
@@ -38,7 +53,13 @@ export const transcribeVideo = async (
     name: 'input.mp4',
     type: 'video/mp4',
   });
-  if (language) form.append('language', language);
+  if (opts.language) form.append('language', opts.language);
+  if (opts.captionStartMs && opts.captionStartMs > 0) {
+    form.append('captionStartMs', String(Math.floor(opts.captionStartMs)));
+  }
+  if (opts.captionEndMs && opts.captionEndMs > 0) {
+    form.append('captionEndMs', String(Math.floor(opts.captionEndMs)));
+  }
 
   const res = await fetch(`${BASE_URL}/transcribe`, {
     method: 'POST',
@@ -51,7 +72,14 @@ export const transcribeVideo = async (
     const text = await res.text();
     throw new Error(`Transcribe failed: ${res.status} ${text}`);
   }
-  return res.json();
+  const data = await res.json();
+  return {
+    language: data.language,
+    segments: data.segments ?? [],
+    words: data.words ?? [],
+    captionStartMs: data.captionStartMs ?? 0,
+    captionEndMs: data.captionEndMs ?? 0,
+  };
 };
 
 /**
@@ -61,7 +89,16 @@ export const transcribeVideo = async (
  */
 export const exportVideo = async (
   localUri: string,
-  segments: CaptionSegment[]
+  segments: CaptionSegment[],
+  opts: {
+    wordsPerCaption?: number;
+    words?: WordTiming[];
+    style?: CaptionStyle;
+    autoEmoji?: boolean;
+    trimStartMs?: number;
+    trimEndMs?: number;
+    cuts?: CutRange[];
+  } = {}
 ): Promise<{ url: string }> => {
   const form = new FormData();
   // @ts-ignore
@@ -71,6 +108,33 @@ export const exportVideo = async (
     type: 'video/mp4',
   });
   form.append('segments', JSON.stringify(segments));
+  if (opts.wordsPerCaption && opts.wordsPerCaption > 0) {
+    form.append('wordsPerCaption', String(opts.wordsPerCaption));
+  }
+  if (opts.words && opts.words.length > 0) {
+    form.append('words', JSON.stringify(opts.words));
+  }
+  if (opts.style) {
+    form.append('style', JSON.stringify(opts.style));
+  }
+  if (opts.autoEmoji) {
+    form.append('autoEmoji', 'true');
+  }
+  if (opts.trimStartMs && opts.trimStartMs > 0) {
+    form.append('trimStartMs', String(Math.floor(opts.trimStartMs)));
+  }
+  if (opts.trimEndMs && opts.trimEndMs > 0) {
+    form.append('trimEndMs', String(Math.floor(opts.trimEndMs)));
+  }
+  if (opts.cuts && opts.cuts.length > 0) {
+    // Backend expects only startMs/endMs; strip the local id field.
+    form.append(
+      'cuts',
+      JSON.stringify(
+        opts.cuts.map((c) => ({ startMs: c.startMs, endMs: c.endMs }))
+      )
+    );
+  }
 
   const res = await fetch(`${BASE_URL}/export`, {
     method: 'POST',

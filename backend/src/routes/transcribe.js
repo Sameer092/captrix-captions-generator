@@ -25,37 +25,55 @@ router.post(
     if (!file) return res.status(400).json({ error: 'no_video' });
 
     const language = req.body.language;
+    // Caption window: only transcribe this slice of the video. Whisper
+    // will see a shorter audio file, finish faster, and won't hallucinate
+    // during silence outside the window. We add `captionStartMs` back to
+    // every timestamp so the segments line up with the ORIGINAL video
+    // timeline (the mobile app shows captions over the full video).
+    const captionStartMs = Math.max(
+      0,
+      parseInt(req.body.captionStartMs || '0', 10) || 0
+    );
+    const captionEndMs = Math.max(
+      0,
+      parseInt(req.body.captionEndMs || '0', 10) || 0
+    );
+
     const tmpDir = path.join(UPLOADS, `job-${Date.now()}`);
     fs.mkdirSync(tmpDir, { recursive: true });
 
     try {
-      const wav = await extractWav(file.path, tmpDir);
+      const wav = await extractWav(file.path, tmpDir, {
+        captionStartMs,
+        captionEndMs,
+      });
 
-      // Whisper is heavy. Serialise concurrent requests so two clients
-      // hitting the backend at the same time don't tank each other's
-      // throughput by competing for Metal.
       console.log(
-        `[transcribe] queue: active=${transcribeQueue.active} pending=${transcribeQueue.pending}`
+        `[transcribe] window=[${captionStartMs}-${
+          captionEndMs || '∞'
+        }]ms queue: active=${transcribeQueue.active} pending=${transcribeQueue.pending}`
       );
       const { language: detected, segments: rawWords } = await transcribeQueue.enqueue(
         () => runWhisper(wav, { language })
       );
 
-      // Whisper now returns one word per segment with accurate timestamps.
-      // The mobile app uses these for rolling captions (precise sync) and
-      // shows grouped sentences in the editor for human-friendly editing.
+      // Whisper output is 0-relative to the trimmed WAV. Shift back so
+      // mobile project timestamps align with the original full video.
+      const offset = captionStartMs;
       const words = rawWords.map((w, i) => ({
         text: w.text,
-        startMs: w.startMs,
-        endMs: w.endMs,
+        startMs: w.startMs + offset,
+        endMs: w.endMs + offset,
         id: `w_${i}`,
       }));
       const segments = groupWordsIntoSentences(words);
 
       res.json({
         language: detected,
-        segments, // grouped sentences for the editor UI
-        words,    // raw word-level timings for rolling / animation
+        segments,
+        words,
+        captionStartMs,
+        captionEndMs,
       });
     } catch (e) {
       console.error('[transcribe] error:', e);

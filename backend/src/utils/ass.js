@@ -9,7 +9,7 @@
  * In overrides like \1c& the alpha byte is omitted: &HBBGGRR.
  */
 
-import { resolveStyle } from './styles.js';
+import { resolveStyle, animationOverride } from './styles.js';
 
 const msToAss = (ms) => {
   const totalCs = Math.round(ms / 10); // centiseconds
@@ -50,6 +50,11 @@ export const segmentsToAss = (segments, opts = {}) => {
   const playResX = opts.playResX || 1280;
   const playResY = opts.playResY || 720;
   const highlightOverride = style.highlightOverride;
+  // If the user dragged the caption to a custom spot, every event gets a
+  // `\an5\pos(x,y)` prefix that overrides the style's alignment+margin.
+  const posPrefix = style.customPos
+    ? `{\\an5\\pos(${style.customPos.xPx},${style.customPos.yPx})}`
+    : '';
 
   const header = [
     '[Script Info]',
@@ -70,7 +75,7 @@ export const segmentsToAss = (segments, opts = {}) => {
       style.outlineColour,
       style.backColour,
       style.bold,
-      0, // italic
+      style.italic ?? 0, // italic
       0, // underline
       0, // strikeout
       100, // scaleX
@@ -91,6 +96,30 @@ export const segmentsToAss = (segments, opts = {}) => {
     'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
   ].join('\n');
 
+  // Per-segment position override. If a segment carries `customPosition`
+  // we emit \an5\pos for THAT line; otherwise if it carries a `position`
+  // preset we map to alignment + appropriate Y. Falls back to the global
+  // posPrefix (which is empty when no global drag was set).
+  const segmentPrefix = (s) => {
+    if (s.customPosition) {
+      const x = Math.round(s.customPosition.xPct * playResX);
+      const y = Math.round(s.customPosition.yPct * playResY);
+      return `{\\an5\\pos(${x},${y})}`;
+    }
+    if (s.position) {
+      const align = { top: 8, middle: 5, bottom: 2 }[s.position] ?? 2;
+      // For top / bottom keep the default margin from Style; we just
+      // override alignment. Middle re-anchors to centre.
+      if (s.position === 'middle') {
+        return `{\\an5\\pos(${Math.round(playResX / 2)},${Math.round(
+          playResY / 2
+        )})}`;
+      }
+      return `{\\an${align}}`;
+    }
+    return posPrefix;
+  };
+
   const events = segments
     .map((s) => {
       const start = msToAss(s.startMs);
@@ -100,10 +129,13 @@ export const segmentsToAss = (segments, opts = {}) => {
           ? renderRollingBody(
               s.visibleWords,
               s.newestIdx ?? s.visibleWords.length - 1,
-              highlightOverride
+              highlightOverride,
+              style.animation
             )
           : escapeAssText(s.text);
-      return `Dialogue: 0,${start},${end},Default,,0,0,0,,${body}`;
+      return `Dialogue: 0,${start},${end},Default,,0,0,0,,${segmentPrefix(
+        s
+      )}${body}`;
     })
     .join('\n');
 
@@ -125,7 +157,12 @@ export const segmentsToAss = (segments, opts = {}) => {
  *   \t(t1,t2, ...) animate listed overrides linearly between t1 and t2 ms
  *   \r             reset to the line style for following text
  */
-const renderRollingBody = (visibleWords, newestIdx, highlightOverride) => {
+const renderRollingBody = (
+  visibleWords,
+  newestIdx,
+  highlightOverride,
+  animation = 'pop'
+) => {
   const escaped = visibleWords.map(escapeAssText);
   if (escaped.length === 0) return '';
   const idx = Math.max(0, Math.min(escaped.length - 1, newestIdx));
@@ -133,17 +170,10 @@ const renderRollingBody = (visibleWords, newestIdx, highlightOverride) => {
   const newWord = escaped[idx];
 
   const olderPart = olderWords.length > 0 ? olderWords.join(' ') + ' ' : '';
-
-  // Spring-pop + fade + colour override on the newest word.
-  const colourPart = highlightOverride ? `\\1c${highlightOverride}` : '';
-  const springColour =
-    `{${colourPart}` +
-    '\\alpha&HFF&\\fscx75\\fscy75' +
-    '\\t(0,55,\\alpha&H00&\\fscx112\\fscy112)' +
-    '\\t(55,140,\\fscx100\\fscy100)}';
+  const animOverride = animationOverride(animation, highlightOverride);
   const reset = '{\\r}';
 
   // \fad(60,0) gives a soft 60ms in-fade on the whole caption — covers
   // any 1-frame seam between consecutive rolling events.
-  return `{\\fad(60,0)}${olderPart}${springColour}${newWord}${reset}`;
+  return `{\\fad(60,0)}${olderPart}{${animOverride}}${newWord}${reset}`;
 };

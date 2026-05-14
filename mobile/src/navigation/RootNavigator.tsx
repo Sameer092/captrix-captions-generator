@@ -14,7 +14,9 @@ import RecordScreen from '@/screens/RecordScreen';
 import UploadScreen from '@/screens/UploadScreen';
 import ProcessingScreen from '@/screens/ProcessingScreen';
 import CaptionEditorScreen from '@/screens/CaptionEditorScreen';
+import CaptionRangeScreen from '@/screens/CaptionRangeScreen';
 import PreviewScreen from '@/screens/PreviewScreen';
+import StyleScreen from '@/screens/StyleScreen';
 import ExportScreen from '@/screens/ExportScreen';
 import ProfileScreen from '@/screens/ProfileScreen';
 
@@ -25,9 +27,15 @@ export type RootStackParamList = {
   Home: undefined;
   Record: undefined;
   Upload: undefined;
-  Processing: { videoUri: string };
+  CaptionRange: { videoUri: string };
+  Processing: {
+    videoUri: string;
+    captionStartMs?: number;
+    captionEndMs?: number;
+  };
   Editor: undefined;
   Preview: undefined;
+  Style: undefined;
   Export: undefined;
   Profile: undefined;
 };
@@ -84,6 +92,11 @@ export default function RootNavigator() {
             <Stack.Screen name="Record" component={RecordScreen} />
             <Stack.Screen name="Upload" component={UploadScreen} />
             <Stack.Screen
+              name="CaptionRange"
+              component={CaptionRangeScreen}
+              options={{ title: 'Caption Window' }}
+            />
+            <Stack.Screen
               name="Processing"
               component={ProcessingScreen}
               options={{ headerBackVisible: false, gestureEnabled: false }}
@@ -94,6 +107,11 @@ export default function RootNavigator() {
               options={{ title: 'Edit Captions' }}
             />
             <Stack.Screen name="Preview" component={PreviewScreen} />
+            <Stack.Screen
+              name="Style"
+              component={StyleScreen}
+              options={{ title: 'Caption Style' }}
+            />
             <Stack.Screen name="Export" component={ExportScreen} />
             <Stack.Screen name="Profile" component={ProfileScreen} />
           </>

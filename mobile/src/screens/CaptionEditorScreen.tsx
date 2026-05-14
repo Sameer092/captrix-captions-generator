@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   FlatList,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -25,10 +26,21 @@ const fmt = (ms: number) => {
   return `${m}:${r.toString().padStart(2, '0')}`;
 };
 
+const POS_OPTIONS: Array<{
+  key: 'top' | 'middle' | 'bottom' | null;
+  label: string;
+}> = [
+  { key: null, label: 'Default' },
+  { key: 'top', label: 'Top' },
+  { key: 'middle', label: 'Middle' },
+  { key: 'bottom', label: 'Bottom' },
+];
+
 export default function CaptionEditorScreen() {
   const nav = useNavigation<Nav>();
   const project = useProjectStore((s) => s.current);
   const updateSegment = useProjectStore((s) => s.updateSegment);
+  const setSegmentPosition = useProjectStore((s) => s.setSegmentPosition);
 
   if (!project) {
     return (
@@ -68,6 +80,31 @@ export default function CaptionEditorScreen() {
               onChangeText={(t) => updateSegment(item.id, { text: t })}
               multiline
             />
+            <View style={styles.posRow}>
+              <Text style={styles.posLabel}>Position</Text>
+              {POS_OPTIONS.map((p) => {
+                const active = (item.position ?? null) === p.key;
+                return (
+                  <Pressable
+                    key={p.label}
+                    onPress={() => setSegmentPosition(item.id, p.key)}
+                    style={[
+                      styles.posChip,
+                      active && styles.posChipActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.posChipText,
+                        active && styles.posChipTextActive,
+                      ]}
+                    >
+                      {p.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         )}
         ListFooterComponent={
@@ -106,4 +143,33 @@ const styles = StyleSheet.create({
   },
   time: { color: colors.accent, fontSize: 12, marginBottom: 6 },
   input: { color: colors.text, fontSize: 15, minHeight: 40 },
+  posRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: spacing.sm,
+    alignItems: 'center',
+  },
+  posLabel: {
+    color: colors.textMuted,
+    fontSize: 11,
+    fontWeight: '700',
+    marginRight: 4,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  posChip: {
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bgElevated,
+  },
+  posChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  posChipText: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
+  posChipTextActive: { color: '#fff' },
 });

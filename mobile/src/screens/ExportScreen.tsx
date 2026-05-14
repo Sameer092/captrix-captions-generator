@@ -1,5 +1,12 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as FileSystem from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library';
@@ -10,17 +17,32 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Button from '@/components/Button';
 import { colors, radius, spacing } from '@/config/theme';
 import { useProjectStore } from '@/store/projectStore';
+import { useStyleStore } from '@/store/styleStore';
 import { exportVideo } from '@/services/api';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Export'>;
 
+// 0 = classic full-sentence captions. 3-8 = rolling word-by-word window.
+const CAPTION_MODES: Array<{ value: number; label: string }> = [
+  { value: 0, label: 'Full' },
+  { value: 3, label: '3' },
+  { value: 4, label: '4' },
+  { value: 5, label: '5' },
+  { value: 6, label: '6' },
+  { value: 7, label: '7' },
+  { value: 8, label: '8' },
+];
+
 export default function ExportScreen() {
   const nav = useNavigation<Nav>();
   const project = useProjectStore((s) => s.current);
+  const captionStyle = useStyleStore((s) => s.style);
+  const autoEmoji = useStyleStore((s) => s.autoEmoji);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<string | null>(null);
   const [outputUri, setOutputUri] = useState<string | null>(null);
+  const [wordsPerCaption, setWordsPerCaption] = useState<number>(5);
 
   if (!project) {
     return (
@@ -34,8 +56,20 @@ export default function ExportScreen() {
     setBusy(true);
     setOutputUri(null);
     try {
-      setStage('Burning captions losslessly with FFmpeg…');
-      const { url } = await exportVideo(project.videoUri, project.segments);
+      setStage(
+        wordsPerCaption > 0
+          ? `Building rolling captions (${wordsPerCaption} words/window)…`
+          : 'Burning captions losslessly with FFmpeg…'
+      );
+      const { url } = await exportVideo(project.videoUri, project.segments, {
+        wordsPerCaption,
+        words: project.words,
+        style: captionStyle,
+        autoEmoji,
+        trimStartMs: project.trimStartMs ?? 0,
+        trimEndMs: project.trimEndMs ?? 0,
+        cuts: project.cuts,
+      });
 
       setStage('Downloading rendered video…');
       const target =
@@ -79,9 +113,44 @@ export default function ExportScreen() {
       <View style={styles.body}>
         <Text style={styles.title}>Export</Text>
         <Text style={styles.sub}>
-          We render captions losslessly: your original resolution, bitrate, and
-          frame rate are preserved.
+          Captions render losslessly. Audio stream is copied bit-for-bit;
+          original resolution and frame rate are preserved.
         </Text>
+
+        {!outputUri && (
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>Words per caption</Text>
+            <Text style={styles.sectionHelp}>
+              "Full" shows the whole sentence. Pick 3–8 for TikTok-style
+              rolling captions where words appear one-by-one.
+            </Text>
+            <View style={styles.modeRow}>
+              {CAPTION_MODES.map((m) => {
+                const active = m.value === wordsPerCaption;
+                return (
+                  <Pressable
+                    key={m.value}
+                    onPress={() => setWordsPerCaption(m.value)}
+                    disabled={busy}
+                    style={[
+                      styles.modeChip,
+                      active && styles.modeChipActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.modeChipText,
+                        active && styles.modeChipTextActive,
+                      ]}
+                    >
+                      {m.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        )}
 
         {!outputUri && (
           <Button
@@ -123,6 +192,38 @@ const styles = StyleSheet.create({
   body: { flex: 1, padding: spacing.lg, gap: spacing.md, justifyContent: 'center' },
   title: { color: colors.text, fontSize: 26, fontWeight: '800' },
   sub: { color: colors.textMuted, lineHeight: 20 },
+  section: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    gap: spacing.sm,
+  },
+  sectionLabel: { color: colors.text, fontWeight: '700', fontSize: 15 },
+  sectionHelp: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
+  modeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  modeChip: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.bgElevated,
+    minWidth: 52,
+    alignItems: 'center',
+  },
+  modeChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  modeChipText: { color: colors.textMuted, fontWeight: '700' },
+  modeChipTextActive: { color: '#fff' },
   stage: {
     flexDirection: 'row',
     gap: spacing.sm,

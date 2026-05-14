@@ -31,7 +31,9 @@ export default function UploadScreen() {
     if (result.canceled) return;
     const asset = result.assets?.[0];
     if (asset?.uri) {
-      nav.replace('Processing', { videoUri: asset.uri });
+      // Route through CaptionRangeScreen so the user can pick a
+      // sub-range of the video to transcribe (skip silent intro, etc.).
+      nav.replace('CaptionRange', { videoUri: asset.uri });
     }
   };
 

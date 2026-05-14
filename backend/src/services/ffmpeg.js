@@ -49,15 +49,36 @@ const runFfmpeg = (args, label = 'ffmpeg') =>
 
 /**
  * Extract a 16kHz mono WAV from a video — what whisper.cpp expects.
+ *
+ * Optional `captionStartMs` / `captionEndMs` trim the audio so whisper
+ * only sees the user-selected window. Whisper output timestamps are
+ * 0-relative on the trimmed audio; the caller is responsible for adding
+ * `captionStartMs` back to align with the original video.
  */
-export const extractWav = async (videoPath, outDir) => {
+export const extractWav = async (
+  videoPath,
+  outDir,
+  { captionStartMs = 0, captionEndMs = 0 } = {}
+) => {
   const wavPath = path.join(
     outDir,
     path.basename(videoPath, path.extname(videoPath)) + '.wav'
   );
+  const trimArgs = [];
+  if (captionStartMs > 0) {
+    trimArgs.push('-ss', (captionStartMs / 1000).toFixed(3));
+  }
+  if (captionEndMs > 0 && captionEndMs > captionStartMs) {
+    trimArgs.push(
+      '-t',
+      ((captionEndMs - captionStartMs) / 1000).toFixed(3)
+    );
+  }
   await runFfmpeg(
     [
       '-y',
+      '-accurate_seek',
+      ...trimArgs,
       '-i', videoPath,
       '-ac', '1',
       '-ar', '16000',
@@ -90,7 +111,13 @@ export const burnSubtitles = async (
   videoPath,
   subtitlePath,
   outDir,
-  { preset = 'slow', crf = 16, trimStartMs = 0, trimEndMs = 0 } = {}
+  {
+    preset = 'slow',
+    crf = 16,
+    trimStartMs = 0,
+    trimEndMs = 0,
+    keptRanges = null, // [{startMs,endMs},...] when cuts are present
+  } = {}
 ) => {
   const outPath = path.join(outDir, `captrix-${Date.now()}.mp4`);
 
@@ -104,7 +131,36 @@ export const burnSubtitles = async (
     .replace(/,/g, '\\,')
     .replace(/\[/g, '\\[')
     .replace(/\]/g, '\\]');
-  const vf = `subtitles=filename='${escaped}'`;
+
+  // Tell libass where to find our bundled TTF files (Bebas Neue, Pacifico,
+  // Permanent Marker, Inter, Poppins) in addition to the system fonts.
+  // backend/scripts/setup-fonts.sh copies them from the mobile node_modules.
+  const fontsDir = path.resolve(
+    path.dirname(subtitlePath),
+    '..',
+    '..',
+    'fonts'
+  );
+  const escapeFilterArg = (s) =>
+    s
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/:/g, '\\:')
+      .replace(/,/g, '\\,')
+      .replace(/\[/g, '\\[')
+      .replace(/\]/g, '\\]');
+  let fontsdirArg = '';
+  try {
+    if (
+      fs.existsSync(fontsDir) &&
+      fs.readdirSync(fontsDir).some((f) => f.toLowerCase().endsWith('.ttf'))
+    ) {
+      fontsdirArg = `:fontsdir='${escapeFilterArg(fontsDir)}'`;
+    }
+  } catch {
+    fontsdirArg = '';
+  }
+  const vf = `subtitles=filename='${escaped}'${fontsdirArg}`;
 
   // On Apple Silicon, prefer VideoToolbox hardware encoding by default —
   // it's 5-10× faster than libx264 on 4K @ 60fps with negligible quality
@@ -126,10 +182,69 @@ export const burnSubtitles = async (
           '-pix_fmt', 'yuv420p',
         ];
 
-  // Optional trim. ffmpeg accepts `-ss` BEFORE `-i` for fast keyframe seek.
-  // We also pass `-accurate_seek` so the cut is sample-precise. The ASS file
-  // has already been shifted to 0-relative timings (see utils/trim.js), so
-  // captions stay aligned after the seek.
+  // ---------- Cut + concat path ----------------------------------------
+  // When keptRanges is provided, the user removed N middle ranges. We use
+  // ffmpeg's filter_complex with trim + atrim + concat to stitch the kept
+  // pieces into a continuous output, then burn the (already-realigned)
+  // subtitles onto the result. Audio MUST be re-encoded here (it's the
+  // price of mid-video cuts), but we use AAC at 192k which is transparent
+  // for human speech.
+  if (
+    Array.isArray(keptRanges) &&
+    keptRanges.length > 0 &&
+    !(keptRanges.length === 1 && keptRanges[0].startMs === 0)
+  ) {
+    const parts = [];
+    keptRanges.forEach((r, i) => {
+      const s = (r.startMs / 1000).toFixed(3);
+      const e = (r.endMs / 1000).toFixed(3);
+      parts.push(
+        `[0:v]trim=${s}:${e},setpts=PTS-STARTPTS[v${i}]`
+      );
+      parts.push(
+        `[0:a]atrim=${s}:${e},asetpts=PTS-STARTPTS[a${i}]`
+      );
+    });
+    const concatInputs = keptRanges
+      .map((_, i) => `[v${i}][a${i}]`)
+      .join('');
+    parts.push(
+      `${concatInputs}concat=n=${keptRanges.length}:v=1:a=1[vc][ac]`
+    );
+    parts.push(`[vc]${vf}[vout]`);
+    const filterComplex = parts.join(';');
+
+    try {
+      await runFfmpeg(
+        [
+          '-y',
+          '-i', videoPath,
+          '-filter_complex', filterComplex,
+          '-map', '[vout]',
+          '-map', '[ac]',
+          ...codecArgs,
+          '-c:a', 'aac',
+          '-b:a', '192k',
+          '-movflags', '+faststart',
+          outPath,
+        ],
+        'ffmpeg:burn-cuts'
+      );
+    } catch (e) {
+      if (fs.existsSync(outPath)) {
+        try {
+          fs.unlinkSync(outPath);
+        } catch {}
+      }
+      throw e;
+    }
+    return outPath;
+  }
+
+  // ---------- Simple trim (or no trim) path ----------------------------
+  // ffmpeg accepts `-ss` BEFORE `-i` for fast keyframe seek. We also pass
+  // `-accurate_seek` so the cut is sample-precise. The ASS file has been
+  // shifted to 0-relative timings already (see utils/trim.js).
   const trimArgs = [];
   if (trimStartMs > 0) {
     trimArgs.push('-ss', (trimStartMs / 1000).toFixed(3));

@@ -33,8 +33,23 @@ export default function ProcessingScreen() {
     (async () => {
       try {
         if (!user) throw new Error('You must be signed in.');
-        setStage('Sending video to local Whisper server…');
-        const { language, segments } = await transcribeVideo(params.videoUri);
+        const windowStart = params.captionStartMs ?? 0;
+        const windowEnd = params.captionEndMs ?? 0;
+        const windowed = windowStart > 0 || windowEnd > 0;
+        setStage(
+          windowed
+            ? `Transcribing ${Math.round(
+                (windowEnd - windowStart) / 1000
+              )}s window…`
+            : 'Sending video to local Whisper server…'
+        );
+        const { language, segments, words } = await transcribeVideo(
+          params.videoUri,
+          {
+            captionStartMs: windowStart,
+            captionEndMs: windowEnd,
+          }
+        );
         if (cancelled) return;
         setStage('Saving project…');
         const project: Project = {
@@ -43,11 +58,14 @@ export default function ProcessingScreen() {
           title: `Video ${new Date().toLocaleString()}`,
           videoUri: params.videoUri,
           durationMs:
-            segments.length > 0
+            words.length > 0
+              ? Math.max(...words.map((w) => w.endMs))
+              : segments.length > 0
               ? Math.max(...segments.map((s) => s.endMs))
               : 0,
           language,
           segments,
+          words,
           createdAt: Date.now(),
           updatedAt: Date.now(),
         };

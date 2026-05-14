@@ -30,16 +30,20 @@ export const segmentsToWords = (segments) => {
 };
 
 /**
- * Build rolling-window caption events. Output is consumed by ass.js to emit
- * proper styling (the newest word is animated/highlighted).
+ * Build chunked caption events. Words are grouped into N-word chunks.
+ * Each chunk fills word-by-word (newest word is highlighted in yellow);
+ * when a chunk is FULL, the next chunk starts FRESH on a new line —
+ * old words clear off, new line begins.
  *
- * For window size N, the displayed text grows up to N words then slides:
- *   [w1]
- *   [w1 w2]
- *   [w1 w2 w3]
- *   ...
- *   [w1 .. wN]
- *   [w2 .. wN+1]   ← oldest word drops off
+ * For chunk size N, the displayed text over time looks like:
+ *   [w1]                 ← yellow: w1
+ *   [w1 w2]              ← yellow: w2
+ *   [w1 w2 w3]           ← yellow: w3
+ *   [w1 w2 w3 w4]        ← yellow: w4   (chunk full)
+ *   [w5]                 ← yellow: w5   (chunk 2 starts FRESH)
+ *   [w5 w6]
+ *   [w5 w6 w7]
+ *   [w5 w6 w7 w8]
  */
 export const generateRollingWindow = (words, n) => {
   if (!Array.isArray(words) || words.length === 0) return [];
@@ -50,15 +54,25 @@ export const generateRollingWindow = (words, n) => {
     const end =
       i < words.length - 1 ? words[i + 1].startMs : words[i].endMs;
     if (end <= start) continue;
-    const winStart = Math.max(0, i - N + 1);
-    const visible = words.slice(winStart, i + 1).map((w) => w.text);
+    // CHUNKED: visible window starts at the beginning of the current
+    // N-word chunk, not at i-N+1. When `i` crosses an N-th boundary the
+    // window resets to a single word — that's the "new line" behaviour.
+    const chunkStart = Math.floor(i / N) * N;
+    const visible = words.slice(chunkStart, i + 1).map((w) => w.text);
+    // Carry per-CHUNK position overrides through to the rolling event.
+    // (We use the first word in the chunk as the carrier — segments[]
+    // drive editor UI but rolling events come from words[], so we look
+    // up the chunk-anchor word's overrides here.)
+    const anchor = words[chunkStart] || {};
     events.push({
       id: `roll_${i}`,
       startMs: start,
       endMs: end,
-      text: visible.join(' '),         // plain text (used for non-animated rendering)
-      visibleWords: visible,           // each word, so renderers can style them
-      newestIdx: visible.length - 1,   // index of the just-spoken word
+      text: visible.join(' '),
+      visibleWords: visible,
+      newestIdx: visible.length - 1,
+      position: anchor.position,
+      customPosition: anchor.customPosition,
     });
   }
   return events;
