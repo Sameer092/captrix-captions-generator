@@ -1,19 +1,57 @@
-# Captrix
+# 🎬 Captrix
 
-Local-first auto-caption mobile app. Record or upload a video, get accurate
-captions generated **on your own Mac** via whisper.cpp (Apple Metal), edit
-them, preview, and export with no quality loss.
+![Expo](https://img.shields.io/badge/Expo-SDK%2052-000020?logo=expo&logoColor=white)
+![React Native](https://img.shields.io/badge/React%20Native-0.76.9-61DAFB?logo=react&logoColor=black)
+![React](https://img.shields.io/badge/React-18.3.1-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)
 
-This is the MVP scope:
+> Local-first auto-caption mobile app. Record or upload a video and get accurate
+> captions generated **on your own Mac** via whisper.cpp (Apple Metal) — then edit,
+> preview, and export with no quality loss. Nothing leaves your machine unless you choose to back it up.
+
+---
+
+## 📖 Overview
+
+Captrix is a two-part project: an **Expo mobile app** (`mobile/`) and a **local Node backend** (`backend/`) that runs whisper.cpp + FFmpeg on your machine. The app talks directly to Firebase for auth, project metadata (Firestore), and optional cloud video backup (Storage), and to the local backend for the heavy lifting — speech-to-text and FFmpeg caption burn-in.
+
+```
+┌────────────┐    multipart upload    ┌──────────────────────┐
+│  Mobile    │ ─────────────────────► │  Local Node backend  │
+│  (Expo)    │  ◄── { segments } ──── │  ffmpeg → whisper.cpp│
+│  Firebase  │  ◄── rendered .mp4 ─── │  (Metal on M1) + burn│
+└────────────┘                        └──────────────────────┘
+```
+
+---
+
+## ✨ Features
 
 - Email + Google sign-in (Firebase Auth)
 - Record video in-app or pick from gallery
-- Caption generation via local whisper.cpp (no paid APIs, M1-optimized)
-- Simple caption text editing (per-segment)
-- Preview with captions overlaid in real time
-- Lossless export (audio stream copied; video re-encoded near-lossless to
-  burn captions in)
+- Caption generation via local whisper.cpp (no paid APIs, M-series optimized)
+- Per-segment caption text editing
+- Real-time preview with captions overlaid
+- Lossless export (audio stream copied; near-lossless video re-encode to burn captions in)
 - Save to gallery + share via the system share sheet
+
+---
+
+## 🧱 Tech Stack
+
+| Category | Technology |
+|---|---|
+| Framework | React Native 0.76.9 + Expo SDK 52 |
+| Language | TypeScript 5.x |
+| Navigation | React Navigation 6 (Native Stack) |
+| State | Zustand 4 |
+| Auth / Cloud | Firebase (Auth, Firestore, Storage) |
+| Media | Expo Camera, Expo AV, Expo Image Picker, Expo Media Library |
+| Backend | Node.js + Express + whisper.cpp + FFmpeg (local) |
+
+---
+
+## 🗂 Project Structure
 
 ```
 Captrix/
@@ -21,131 +59,66 @@ Captrix/
 └── backend/   Node.js + Express + whisper.cpp + ffmpeg
 ```
 
-## Architecture
+---
 
-```
-┌────────────┐    multipart upload    ┌──────────────────────┐
-│  Mobile    │ ─────────────────────► │  Local Node backend  │
-│  (Expo)    │                        │                      │
-│            │  ◄── { segments } ──── │  ffmpeg → whisper.cpp│
-│            │                        │  (Metal on M1)       │
-│  Firebase  │                        │                      │
-│  (Auth +   │                        │  ffmpeg burn-in →    │
-│   Storage +│  ◄── rendered .mp4 ─── │  lossless export     │
-│   Firestore)                        └──────────────────────┘
-└────────────┘
-```
+## 🚀 Getting Started
 
-The mobile app talks directly to **Firebase** for auth, project metadata
-(Firestore), and optional cloud video backup (Storage). It talks to the
-**local backend** for the heavy lifting: speech-to-text and FFmpeg
-caption burn-in. Nothing about your videos leaves your machine unless
-you choose to back them up to Storage.
+### Prerequisites
+- Node.js 20+
+- A Mac with Xcode (iOS Simulator) or the Expo Go app on a device
+- FFmpeg + build tools (the setup script builds whisper.cpp)
 
-## Quick start (TL;DR)
-
+### 1. Backend
 ```bash
-# 1) Backend
 cd backend
 npm install
 cp .env.example .env
 bash scripts/setup-whisper.sh   # builds whisper.cpp + downloads model
 npm run dev                     # http://0.0.0.0:4000
+```
 
-# 2) Mobile (in a second terminal)
-cd ../mobile
+### 2. Mobile (in a second terminal)
+```bash
+cd mobile
 npm install
-# edit app.json -> expo.extra.* with your Firebase + Google client IDs
-# and set backendUrl to your Mac's LAN IP if testing on a real device
 npx expo start
 ```
-
 Open the QR code in Expo Go, or press `i` for the iOS simulator.
 
-## Configure Firebase
+---
 
-1. Create a project at https://console.firebase.google.com.
-2. **Authentication** → Sign-in method → enable **Email/Password** and **Google**.
-3. **Firestore Database** → create in production mode. Suggested rules:
+## ⚙️ Environment Variables
 
-   ```
-   rules_version = '2';
-   service cloud.firestore {
-     match /databases/{db}/documents {
-       match /projects/{projectId} {
-         allow read, write: if request.auth != null
-           && request.auth.uid == resource.data.ownerUid;
-         allow create: if request.auth != null
-           && request.auth.uid == request.resource.data.ownerUid;
-       }
-     }
-   }
-   ```
+- **Mobile** — edit `mobile/app.json` → `expo.extra.*` with your Firebase web config and Google OAuth client IDs (`googleExpoClientId` / `googleIosClientId` / `googleAndroidClientId`). Set `backendUrl` to your Mac's LAN IP when testing on a physical device:
+  ```bash
+  ipconfig getifaddr en0   # e.g. 192.168.1.42 → http://192.168.1.42:4000
+  ```
+- **Backend** — to verify Firebase ID tokens server-side, set `FIREBASE_SERVICE_ACCOUNT` in `backend/.env` to the absolute path of your service-account JSON. If omitted, the backend runs in trust-all dev mode (fine for local development).
 
-4. **Storage** → enable. Suggested rules:
+---
 
-   ```
-   rules_version = '2';
-   service firebase.storage {
-     match /b/{bucket}/o {
-       match /videos/{uid}/{file=**} {
-         allow read, write: if request.auth != null && request.auth.uid == uid;
-       }
-     }
-   }
-   ```
+## 🗄 Firebase Setup
 
+1. Create a project at the [Firebase Console](https://console.firebase.google.com).
+2. **Authentication** → enable **Email/Password** and **Google**.
+3. **Firestore Database** → create with owner-scoped rules on `projects/{projectId}`.
+4. **Storage** → enable with `videos/{uid}/**` user-scoped rules.
 5. Copy your web app config into `mobile/app.json` under `expo.extra.firebase*`.
-6. Create OAuth 2.0 client IDs in Google Cloud Console (Web + iOS + Android +
-   one for Expo Go) and paste them into `mobile/app.json` under
-   `googleExpoClientId` / `googleIosClientId` / etc.
+6. Create OAuth 2.0 client IDs (Web + iOS + Android + Expo Go) in Google Cloud Console.
 
-## Configure the backend (optional auth)
+---
 
-To verify Firebase ID tokens server-side:
-
-1. Firebase Console → Project Settings → Service accounts → Generate new
-   private key.
-2. Save the JSON somewhere safe and set `FIREBASE_SERVICE_ACCOUNT` in
-   `backend/.env` to the absolute path.
-
-If you skip this, the backend runs in dev mode and trusts every request
-(fine for local-only development).
-
-## Talking from a physical phone to a Mac backend
-
-`localhost` only resolves inside the simulator. For a real device:
+## 📦 Deployment
 
 ```bash
-# Find your Mac's LAN IP
-ipconfig getifaddr en0
-# e.g. 192.168.1.42 — set this in mobile/app.json:
-#   expo.extra.backendUrl: "http://192.168.1.42:4000"
+npm install -g eas-cli
+eas login
+eas build --platform ios       # or: --platform android
 ```
+The backend is intended to run locally on the user's Mac, but can be containerized for a shared host if needed.
 
-Make sure your phone is on the same Wi-Fi network and macOS firewall allows
-incoming connections on port 4000.
+---
 
-## Status / what's intentionally out of scope for this MVP
+## 📄 License
 
-In, working:
-
-- Email + Google auth, JWT-based session via Firebase
-- Camera record + gallery import (MP4 / MOV)
-- Local Whisper transcription with auto language detection
-- Per-segment text editing + bottom-aligned caption overlay during preview
-- Lossless export (audio copy + near-lossless x264 video re-encode for burn-in)
-- Save-to-gallery and system share
-
-Out of scope (per the user's MVP request):
-
-- Advanced caption styling (fonts, colors, opacity, shadows) — the SRT
-  burn-in uses a sensible default style; per-frame caption position and
-  drag-and-drop are next.
-- Frame-by-frame timeline editing, trim/cut
-- Auto-emojis, keyword highlighting, viral templates
-- Background queueing / multi-job concurrency
-
-The structure is laid out so each of those is an additive change rather
-than a rewrite — caption styling is one extra screen + serializing style
-fields into FFmpeg's `force_style`, etc.
+MIT — for portfolio/demo use.

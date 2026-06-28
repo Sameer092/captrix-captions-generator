@@ -54,7 +54,8 @@
           "isAccessMediaLocationEnabled": false
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-asset"
     ],
     "extra": {
       "firebaseApiKey": "AIzaSyAAxz38iwtFmzKjjOqiGPPibXEkmyoUiug",

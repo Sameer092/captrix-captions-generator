@@ -39,17 +39,18 @@ export const runWhisper = (wavPath, opts = {}) =>
     );
     const transliterate =
       String(process.env.TRANSLITERATE || '').toLowerCase() === 'true';
+    // Default: word-level segments (good timing). Set
+    // WHISPER_WORD_LEVEL=false in .env to use sentence-level — sometimes
+    // helps when the prompt isn't sticking across the tight 1-word windows.
+    const wordLevel =
+      String(process.env.WHISPER_WORD_LEVEL ?? 'true').toLowerCase() !==
+      'false';
 
     const outBase = path.join(
       path.dirname(wavPath),
       path.basename(wavPath, path.extname(wavPath))
     );
 
-    // -ml 1 + -sow forces whisper to emit ONE WORD PER SEGMENT with the
-    // word's true start/end timestamps (instead of sentence-level chunks
-    // we then have to interpolate inside). Captions stay in sync with the
-    // audio even when Whisper would otherwise round sentence boundaries
-    // out to the nearest pause.
     const args = [
       '-m', model,
       '-f', wavPath,
@@ -57,17 +58,35 @@ export const runWhisper = (wavPath, opts = {}) =>
       '-t', threads,
       '-oj',           // write JSON next to the WAV
       '-of', outBase,  // base name for the output files
-      '-ml', '1',      // max segment length: 1 char (with -sow ⇒ 1 word/seg)
-      '-sow',          // split on word boundary
       '-pp',           // print progress to stderr
     ];
 
-    // An initial-prompt biases Whisper's vocabulary. For Hinglish (code-
-    // switched Hindi+English) speech, seeding common Hinglish particles
-    // dramatically reduces hallucination.
-    if (process.env.WHISPER_PROMPT) {
-      args.push('--prompt', process.env.WHISPER_PROMPT);
+    if (wordLevel) {
+      // -ml 1 + -sow forces ONE WORD PER SEGMENT with the word's true
+      // start/end timestamps. Captions stay in sync with the audio.
+      args.push('-ml', '1', '-sow');
     }
+
+    const prompt = process.env.WHISPER_PROMPT || '';
+    if (prompt) args.push('--prompt', prompt);
+
+    // -------- diagnostic logging --------
+    const promptHasDevanagari = /[ऀ-ॿ]/.test(prompt);
+    const promptHasLatin = /[a-zA-Z]/.test(prompt);
+    console.log(`[whisper] model=${path.basename(model)}`);
+    console.log(`[whisper] language=${language} threads=${threads}`);
+    console.log(`[whisper] wordLevel=${wordLevel} transliterate=${transliterate}`);
+    console.log(
+      `[whisper] prompt.len=${prompt.length} ` +
+        `devanagari=${promptHasDevanagari} latin=${promptHasLatin} ` +
+        `preview="${prompt.slice(0, 60)}"`
+    );
+    if (prompt && promptHasLatin && !promptHasDevanagari && language === 'hi') {
+      console.log(
+        '[whisper] ⚠️  Latin-only prompt with -l hi will likely make Whisper TRANSLATE Hindi→English. Use a Devanagari prompt or set WHISPER_PROMPT= (empty).'
+      );
+    }
+    // ------------------------------------
 
     const child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
 
@@ -89,8 +108,33 @@ export const runWhisper = (wavPath, opts = {}) =>
       }
       try {
         const raw = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-        const segments = (raw.transcription || raw.segments || []).map(
-          (s, i) => {
+        const rawList = raw.transcription || raw.segments || [];
+
+        // -------- diagnostic: show raw whisper output BEFORE transliteration --------
+        const sample = rawList
+          .slice(0, 8)
+          .map((s) => (s.text || '').trim())
+          .filter(Boolean);
+        const joined = sample.join(' ');
+        const rawHasDevanagari = /[ऀ-ॿ]/.test(joined);
+        const rawHasLatin = /[a-zA-Z]/.test(joined);
+        console.log(`[whisper] raw segments: ${rawList.length}`);
+        console.log(
+          `[whisper] raw sample: devanagari=${rawHasDevanagari} latin=${rawHasLatin}`
+        );
+        console.log(
+          `[whisper] raw sample text: "${joined.slice(0, 160).replace(/\n/g, ' ')}"`
+        );
+        if (rawHasLatin && !rawHasDevanagari && transliterate) {
+          console.log(
+            '[whisper] ⚠️  Whisper output is Latin-only — looks like translation, not transcription. ' +
+              'Check that WHISPER_PROMPT is in Devanagari (or empty), and that backend was restarted after edit.'
+          );
+        }
+        // ---------------------------------------------------------------------------
+
+        const segments = rawList
+          .map((s, i) => {
             const original = (s.text || '').trim();
             const text =
               transliterate && hasDevanagari(original)
@@ -102,8 +146,8 @@ export const runWhisper = (wavPath, opts = {}) =>
               endMs: parseTimeMs(s.timestamps?.to ?? s.t1 ?? s.end),
               text,
             };
-          }
-        ).filter((s) => s.text);
+          })
+          .filter((s) => s.text);
         const detectedLang = raw.result?.language || raw.language || 'auto';
         resolve({ language: detectedLang, segments, raw });
       } catch (e) {
