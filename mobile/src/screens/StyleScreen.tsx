@@ -12,7 +12,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import Button from '@/components/Button';
 import VideoWithCaptions from '@/components/VideoWithCaptions';
-import { colors, radius, spacing } from '@/config/theme';
+import { colors, fonts, radius, spacing } from '@/config/theme';
 import {
   ANIMATION_LIST,
   FONT_LIST,
@@ -341,7 +341,11 @@ export default function StyleScreen() {
         </Section>
 
         <View style={styles.actions}>
-          <Button title="Looks good — export" onPress={() => nav.navigate('Export')} />
+          <Button
+            title="Looks good — export"
+            icon="checkmark-circle-outline"
+            onPress={() => nav.navigate('Export')}
+          />
           <Button
             title="Back to editor"
             variant="ghost"
@@ -370,7 +374,7 @@ function Section({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  empty: { color: colors.textMuted, padding: spacing.lg },
+  empty: { color: colors.textMuted, fontFamily: fonts.body, padding: spacing.lg },
   videoSection: { position: 'relative' },
   videoWrap: {
     height: 260,
@@ -386,6 +390,7 @@ const styles = StyleSheet.create({
   section: { gap: spacing.xs },
   sectionLabel: {
     color: colors.textMuted,
+    fontFamily: fonts.heading,
     fontSize: 12,
     fontWeight: '700',
     textTransform: 'uppercase',
@@ -410,7 +415,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
-  chipText: { color: colors.textMuted, fontWeight: '700' },
+  chipText: {
+    color: colors.textMuted,
+    fontFamily: fonts.heading,
+    fontWeight: '700',
+  },
   chipTextActive: { color: '#fff' },
   swatch: {
     width: 36,
@@ -426,7 +435,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     borderColor: colors.danger,
   },
-  help: { color: colors.textFaint, fontSize: 12, lineHeight: 18 },
+  help: {
+    color: colors.textFaint,
+    fontFamily: fonts.body,
+    fontSize: 12,
+    lineHeight: 18,
+  },
   actions: { gap: spacing.sm, marginTop: spacing.md },
   dragHint: {
     position: 'absolute',
@@ -439,6 +453,7 @@ const styles = StyleSheet.create({
   },
   dragHintText: {
     color: '#fff',
+    fontFamily: fonts.heading,
     fontSize: 11,
     fontWeight: '700',
   },

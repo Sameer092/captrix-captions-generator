@@ -7,7 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Button from '@/components/Button';
 import VideoWithCaptions from '@/components/VideoWithCaptions';
 import RangeSlider from '@/components/RangeSlider';
-import { colors, radius, spacing } from '@/config/theme';
+import { colors, fonts, radius, spacing } from '@/config/theme';
 import { useProjectStore } from '@/store/projectStore';
 import { generateRollingWindow, segmentsToWords } from '@/utils/rolling';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
@@ -190,10 +190,12 @@ export default function PreviewScreen() {
         <View style={styles.actions}>
           <Button
             title="Customize style"
+            icon="color-palette-outline"
             onPress={() => nav.navigate('Style')}
           />
           <Button
             title="Skip — export now"
+            icon="arrow-forward"
             variant="secondary"
             onPress={() => nav.navigate('Export')}
           />
@@ -210,7 +212,7 @@ export default function PreviewScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  empty: { color: colors.textMuted, padding: spacing.lg },
+  empty: { color: colors.textMuted, fontFamily: fonts.body, padding: spacing.lg },
   videoWrap: {
     height: 300,
     borderRadius: radius.lg,
@@ -229,6 +231,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     color: colors.textMuted,
+    fontFamily: fonts.heading,
     fontSize: 12,
     fontWeight: '700',
     textTransform: 'uppercase',
@@ -249,7 +252,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
-  chipText: { color: colors.textMuted, fontWeight: '700', fontSize: 13 },
+  chipText: {
+    color: colors.textMuted,
+    fontFamily: fonts.heading,
+    fontWeight: '700',
+    fontSize: 13,
+  },
   chipTextActive: { color: '#fff' },
   resetBtn: {
     paddingHorizontal: 10,
@@ -258,16 +266,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  resetBtnText: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
+  resetBtnText: {
+    color: colors.textMuted,
+    fontFamily: fonts.heading,
+    fontSize: 11,
+    fontWeight: '600',
+  },
   addBtn: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radius.pill,
     backgroundColor: colors.primary,
   },
-  addBtnText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  addBtnText: {
+    color: '#fff',
+    fontFamily: fonts.heading,
+    fontSize: 11,
+    fontWeight: '700',
+  },
   emptyHint: {
     color: colors.textFaint,
+    fontFamily: fonts.body,
     fontSize: 12,
     lineHeight: 18,
   },
@@ -284,7 +303,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  cutLabel: { color: colors.text, fontSize: 12, fontWeight: '700' },
-  removeText: { color: colors.danger, fontSize: 11, fontWeight: '700' },
+  cutLabel: {
+    color: colors.text,
+    fontFamily: fonts.heading,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  removeText: {
+    color: colors.danger,
+    fontFamily: fonts.heading,
+    fontSize: 11,
+    fontWeight: '700',
+  },
   actions: { gap: spacing.sm, marginTop: spacing.md },
 });

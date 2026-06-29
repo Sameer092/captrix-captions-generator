@@ -15,7 +15,9 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import Button from '@/components/Button';
-import { colors, radius, spacing } from '@/config/theme';
+import Icon from '@/components/ui/Icon';
+import AuroraBackground from '@/components/ui/AuroraBackground';
+import { colors, fonts, radius, spacing } from '@/config/theme';
 import { useProjectStore } from '@/store/projectStore';
 import { useStyleStore } from '@/store/styleStore';
 import { exportVideo } from '@/services/api';
@@ -110,6 +112,7 @@ export default function ExportScreen() {
 
   return (
     <SafeAreaView style={styles.root} edges={['bottom']}>
+      <AuroraBackground />
       <View style={styles.body}>
         <Text style={styles.title}>Export</Text>
         <Text style={styles.sub}>
@@ -155,6 +158,7 @@ export default function ExportScreen() {
         {!outputUri && (
           <Button
             title={busy ? 'Working…' : 'Export video'}
+            icon="film-outline"
             onPress={onExport}
             loading={busy}
           />
@@ -170,10 +174,20 @@ export default function ExportScreen() {
         {outputUri && (
           <View style={{ gap: spacing.sm }}>
             <View style={styles.donePill}>
-              <Text style={styles.doneText}>Ready ✓</Text>
+              <Icon name="checkmark-circle" size={16} color={colors.success} />
+              <Text style={styles.doneText}>Ready</Text>
             </View>
-            <Button title="Save to gallery" onPress={onSaveToGallery} />
-            <Button title="Share" variant="secondary" onPress={onShare} />
+            <Button
+              title="Save to gallery"
+              icon="download-outline"
+              onPress={onSaveToGallery}
+            />
+            <Button
+              title="Share"
+              icon="share-social-outline"
+              variant="secondary"
+              onPress={onShare}
+            />
             <Button
               title="Back to home"
               variant="ghost"
@@ -190,8 +204,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   empty: { color: colors.textMuted, padding: spacing.lg },
   body: { flex: 1, padding: spacing.lg, gap: spacing.md, justifyContent: 'center' },
-  title: { color: colors.text, fontSize: 26, fontWeight: '800' },
-  sub: { color: colors.textMuted, lineHeight: 20 },
+  title: { color: colors.text, fontFamily: fonts.display, fontSize: 28 },
+  sub: { color: colors.textMuted, fontFamily: fonts.body, lineHeight: 20 },
   section: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -200,8 +214,18 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     gap: spacing.sm,
   },
-  sectionLabel: { color: colors.text, fontWeight: '700', fontSize: 15 },
-  sectionHelp: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
+  sectionLabel: {
+    color: colors.text,
+    fontFamily: fonts.heading,
+    fontWeight: '700',
+    fontSize: 15,
+  },
+  sectionHelp: {
+    color: colors.textMuted,
+    fontFamily: fonts.body,
+    fontSize: 12,
+    lineHeight: 18,
+  },
   modeRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -222,7 +246,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
-  modeChipText: { color: colors.textMuted, fontWeight: '700' },
+  modeChipText: {
+    color: colors.textMuted,
+    fontFamily: fonts.heading,
+    fontWeight: '700',
+  },
   modeChipTextActive: { color: '#fff' },
   stage: {
     flexDirection: 'row',
@@ -234,8 +262,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  stageText: { color: colors.textMuted, flex: 1 },
+  stageText: { color: colors.textMuted, fontFamily: fonts.body, flex: 1 },
   donePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     backgroundColor: 'rgba(63, 224, 160, 0.12)',
     borderColor: colors.success,
     borderWidth: 1,
@@ -244,5 +275,9 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     borderRadius: radius.pill,
   },
-  doneText: { color: colors.success, fontWeight: '700' },
+  doneText: {
+    color: colors.success,
+    fontFamily: fonts.heading,
+    fontWeight: '700',
+  },
 });

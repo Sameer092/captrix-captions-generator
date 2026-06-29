@@ -12,7 +12,8 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import Button from '@/components/Button';
-import { colors, radius, spacing } from '@/config/theme';
+import AuroraBackground from '@/components/ui/AuroraBackground';
+import { colors, fonts, radius, spacing } from '@/config/theme';
 import { useProjectStore } from '@/store/projectStore';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 import { saveProject } from '@/services/firestore';
@@ -52,6 +53,7 @@ export default function CaptionEditorScreen() {
 
   return (
     <SafeAreaView style={styles.root} edges={['bottom']}>
+      <AuroraBackground />
       <FlatList
         contentContainerStyle={{ padding: spacing.md, gap: spacing.sm }}
         data={project.segments}
@@ -111,6 +113,7 @@ export default function CaptionEditorScreen() {
           <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
             <Button
               title="Preview with captions"
+              icon="eye-outline"
               onPress={() => {
                 saveProject(project).catch(() => {});
                 nav.navigate('Preview');
@@ -118,6 +121,7 @@ export default function CaptionEditorScreen() {
             />
             <Button
               title="Skip to export"
+              icon="arrow-forward"
               variant="secondary"
               onPress={() => nav.navigate('Export')}
             />
@@ -130,10 +134,15 @@ export default function CaptionEditorScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
-  empty: { color: colors.textMuted, padding: spacing.lg },
-  title: { color: colors.text, fontSize: 20, fontWeight: '800' },
-  meta: { color: colors.textMuted, marginTop: 2 },
-  helper: { color: colors.textFaint, marginTop: spacing.xs, fontSize: 12 },
+  empty: { color: colors.textMuted, fontFamily: fonts.body, padding: spacing.lg },
+  title: { color: colors.text, fontFamily: fonts.display, fontSize: 24 },
+  meta: { color: colors.textMuted, fontFamily: fonts.body, marginTop: 2 },
+  helper: {
+    color: colors.textFaint,
+    fontFamily: fonts.body,
+    marginTop: spacing.xs,
+    fontSize: 12,
+  },
   row: {
     backgroundColor: colors.surface,
     borderRadius: radius.md,
@@ -141,8 +150,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  time: { color: colors.accent, fontSize: 12, marginBottom: 6 },
-  input: { color: colors.text, fontSize: 15, minHeight: 40 },
+  time: {
+    color: colors.accent,
+    fontFamily: fonts.heading,
+    fontSize: 12,
+    marginBottom: 6,
+  },
+  input: {
+    color: colors.text,
+    fontFamily: fonts.body,
+    fontSize: 15,
+    minHeight: 40,
+  },
   posRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -152,6 +171,7 @@ const styles = StyleSheet.create({
   },
   posLabel: {
     color: colors.textMuted,
+    fontFamily: fonts.heading,
     fontSize: 11,
     fontWeight: '700',
     marginRight: 4,
@@ -170,6 +190,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
-  posChipText: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
+  posChipText: {
+    color: colors.textMuted,
+    fontFamily: fonts.heading,
+    fontSize: 11,
+    fontWeight: '700',
+  },
   posChipTextActive: { color: '#fff' },
 });

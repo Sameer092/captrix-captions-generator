@@ -15,6 +15,32 @@ export const colors = {
 
 export const gradients = {
   brand: ['#7C5CFF', '#3FB6FF'] as const,
+  button: ['#8A6BFF', '#5A3FE0'] as const,
+  card: ['#1B1B28', '#15151F'] as const,
+  surface: ['#23233340', '#1A1A2640'] as const,
+};
+
+export const fonts = {
+  display: 'Poppins_900Black',
+  heading: 'Poppins',
+  body: 'Inter',
+};
+
+export const shadow = {
+  glow: {
+    shadowColor: '#7C5CFF',
+    shadowOpacity: 0.45,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 10,
+  },
+  card: {
+    shadowColor: '#000000',
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 6,
+  },
 };
 
 export const radius = {

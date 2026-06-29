@@ -6,7 +6,9 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import Button from '@/components/Button';
-import { colors, spacing } from '@/config/theme';
+import AuroraBackground from '@/components/ui/AuroraBackground';
+import Icon from '@/components/ui/Icon';
+import { colors, fonts, radius, spacing } from '@/config/theme';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Upload'>;
@@ -44,13 +46,22 @@ export default function UploadScreen() {
 
   return (
     <SafeAreaView style={styles.root}>
+      <AuroraBackground />
       <View style={styles.body}>
+        <View style={styles.iconBadge}>
+          <Icon name="images-outline" size={30} color={colors.accent} />
+        </View>
         <Text style={styles.title}>Pick a video</Text>
         <Text style={styles.sub}>
           MP4 and MOV are supported. We’ll keep the original quality through
           export.
         </Text>
-        <Button title="Choose from gallery" onPress={pick} />
+        <View style={{ height: spacing.sm }} />
+        <Button
+          title="Choose from gallery"
+          icon="images-outline"
+          onPress={pick}
+        />
       </View>
     </SafeAreaView>
   );
@@ -62,8 +73,22 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
-    gap: spacing.md,
+    gap: spacing.sm,
   },
-  title: { color: colors.text, fontSize: 24, fontWeight: '800' },
-  sub: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
+  iconBadge: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.lg,
+    backgroundColor: colors.accent + '1F',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
+  title: { color: colors.text, fontFamily: fonts.display, fontSize: 28 },
+  sub: {
+    color: colors.textMuted,
+    fontFamily: fonts.body,
+    fontSize: 14,
+    lineHeight: 20,
+  },
 });

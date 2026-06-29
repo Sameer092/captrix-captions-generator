@@ -12,7 +12,8 @@ import {
 import { Video, ResizeMode, AVPlaybackStatus } from 'expo-av';
 
 import CaptionOverlay from '@/components/CaptionOverlay';
-import { colors, radius, spacing } from '@/config/theme';
+import Icon from '@/components/ui/Icon';
+import { colors, fonts, radius, spacing } from '@/config/theme';
 import type { CaptionSegment } from '@/types';
 
 type Props = {
@@ -237,7 +238,7 @@ function CustomControls({
       <Pressable onPress={onTogglePlay} style={styles.tapTarget}>
         {!isPlaying && (
           <View style={styles.playBubble}>
-            <Text style={styles.playGlyph}>▶</Text>
+            <Icon name="play" size={28} color="#fff" />
           </View>
         )}
       </Pressable>
@@ -259,12 +260,12 @@ function CustomControls({
 
       {showFullscreenBtn && onFullscreen && (
         <Pressable onPress={onFullscreen} style={styles.cornerBtn} hitSlop={8}>
-          <Text style={styles.cornerBtnText}>⤢</Text>
+          <Icon name="expand" size={18} color="#fff" />
         </Pressable>
       )}
       {onClose && (
         <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={12}>
-          <Text style={styles.closeBtnText}>✕</Text>
+          <Icon name="close" size={22} color="#fff" />
         </Pressable>
       )}
     </>
@@ -291,7 +292,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  playGlyph: { color: '#fff', fontSize: 24, marginLeft: 4 },
   bottomBar: {
     position: 'absolute',
     left: 0,
@@ -304,6 +304,7 @@ const styles = StyleSheet.create({
   },
   time: {
     color: '#fff',
+    fontFamily: fonts.heading,
     fontSize: 11,
     fontWeight: '700',
     minWidth: 36,
@@ -351,7 +352,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cornerBtnText: { color: '#fff', fontSize: 16, fontWeight: '900' },
   closeBtn: {
     position: 'absolute',
     top: 40,
@@ -365,5 +365,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
   },
-  closeBtnText: { color: '#fff', fontSize: 16, fontWeight: '900' },
 });

@@ -7,7 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Button from '@/components/Button';
 import RangeSlider from '@/components/RangeSlider';
 import VideoWithCaptions from '@/components/VideoWithCaptions';
-import { colors, radius, spacing } from '@/config/theme';
+import { colors, fonts, radius, spacing } from '@/config/theme';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'CaptionRange'>;
@@ -133,6 +133,7 @@ export default function CaptionRangeScreen() {
                       (endMs - startMs) / 1000
                     )}s window)`
               }
+              icon="sparkles-outline"
               onPress={() => goNext(isWholeVideo)}
             />
             <Button
@@ -161,8 +162,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     gap: spacing.md,
   },
-  title: { color: colors.text, fontSize: 22, fontWeight: '800' },
-  help: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
+  title: { color: colors.text, fontFamily: fonts.display, fontSize: 24 },
+  help: {
+    color: colors.textMuted,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 19,
+  },
   section: { gap: spacing.sm },
   shortcutsRow: {
     flexDirection: 'row',
@@ -182,6 +188,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
-  chipText: { color: colors.text, fontSize: 12, fontWeight: '700' },
+  chipText: {
+    color: colors.text,
+    fontFamily: fonts.heading,
+    fontSize: 12,
+    fontWeight: '700',
+  },
   actions: { gap: spacing.sm, marginTop: spacing.md },
 });

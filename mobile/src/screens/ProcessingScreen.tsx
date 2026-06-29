@@ -5,7 +5,9 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import Button from '@/components/Button';
-import { colors, radius, spacing } from '@/config/theme';
+import AuroraBackground from '@/components/ui/AuroraBackground';
+import Icon from '@/components/ui/Icon';
+import { colors, fonts, radius, spacing } from '@/config/theme';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 import { useAuthStore } from '@/store/authStore';
 import { useProjectStore } from '@/store/projectStore';
@@ -86,7 +88,11 @@ export default function ProcessingScreen() {
   if (error) {
     return (
       <SafeAreaView style={styles.root}>
+        <AuroraBackground />
         <View style={styles.body}>
+          <View style={[styles.iconBadge, styles.iconBadgeError]}>
+            <Icon name="alert-circle-outline" size={32} color={colors.danger} />
+          </View>
           <Text style={styles.title}>Couldn’t generate captions</Text>
           <Text style={styles.error}>{error}</Text>
           <Text style={styles.helper}>
@@ -94,7 +100,13 @@ export default function ProcessingScreen() {
             On a physical device, set EXPO_PUBLIC_BACKEND_URL to your Mac’s LAN
             IP (e.g. http://192.168.1.10:4000).
           </Text>
-          <Button title="Back" onPress={() => nav.goBack()} />
+          <View style={{ height: spacing.sm }} />
+          <Button
+            title="Back"
+            icon="arrow-back"
+            variant="secondary"
+            onPress={() => nav.goBack()}
+          />
         </View>
       </SafeAreaView>
     );
@@ -102,8 +114,11 @@ export default function ProcessingScreen() {
 
   return (
     <SafeAreaView style={styles.root}>
+      <AuroraBackground />
       <View style={styles.body}>
-        <ActivityIndicator color={colors.primary} size="large" />
+        <View style={styles.spinnerWrap}>
+          <ActivityIndicator color={colors.primary} size="large" />
+        </View>
         <Text style={styles.title}>Generating captions</Text>
         <Text style={styles.stage}>{stage}</Text>
         <Text style={styles.helper}>
@@ -124,21 +139,51 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
   },
+  spinnerWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconBadge: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconBadgeError: {
+    backgroundColor: colors.danger + '1A',
+    borderColor: colors.danger + '55',
+  },
   title: {
     color: colors.text,
+    fontFamily: fonts.display,
     fontSize: 22,
-    fontWeight: '800',
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
     textAlign: 'center',
   },
   stage: {
     color: colors.textMuted,
+    fontFamily: fonts.body,
     fontSize: 15,
     textAlign: 'center',
   },
-  error: { color: colors.danger, textAlign: 'center' },
+  error: {
+    color: colors.danger,
+    fontFamily: fonts.body,
+    textAlign: 'center',
+  },
   helper: {
     color: colors.textFaint,
+    fontFamily: fonts.body,
     textAlign: 'center',
     paddingHorizontal: spacing.md,
     lineHeight: 20,

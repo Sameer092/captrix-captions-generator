@@ -6,7 +6,8 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import Button from '@/components/Button';
-import { colors, radius, spacing } from '@/config/theme';
+import Icon from '@/components/ui/Icon';
+import { colors, fonts, radius, spacing } from '@/config/theme';
 import type { RootStackParamList } from '@/navigation/RootNavigator';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Record'>;
@@ -87,8 +88,9 @@ export default function RecordScreen() {
           <Pressable
             onPress={() => setFacing((f) => (f === 'back' ? 'front' : 'back'))}
             style={styles.flipBtn}
+            hitSlop={8}
           >
-            <Text style={styles.flipText}>Flip</Text>
+            <Icon name="camera-reverse-outline" size={26} color="#fff" />
           </Pressable>
 
           <Pressable
@@ -145,17 +147,19 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   flipBtn: {
+    width: 52,
+    height: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.5)',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
     borderRadius: radius.pill,
   },
-  flipText: { color: '#fff', fontWeight: '700' },
-  helper: { color: colors.textMuted, padding: spacing.lg },
+  helper: { color: colors.textMuted, fontFamily: fonts.body, padding: spacing.lg },
   permWrap: { flex: 1, justifyContent: 'center', padding: spacing.lg },
-  permTitle: { color: colors.text, fontSize: 22, fontWeight: '800' },
+  permTitle: { color: colors.text, fontFamily: fonts.display, fontSize: 24 },
   permBody: {
     color: colors.textMuted,
+    fontFamily: fonts.body,
     marginTop: spacing.sm,
     marginBottom: spacing.lg,
     lineHeight: 22,

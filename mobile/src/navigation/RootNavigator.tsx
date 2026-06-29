@@ -4,7 +4,7 @@ import { NavigationContainer, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { useAuthStore } from '@/store/authStore';
-import { colors } from '@/config/theme';
+import { colors, fonts } from '@/config/theme';
 
 import OnboardingScreen from '@/screens/OnboardingScreen';
 import LoginScreen from '@/screens/LoginScreen';
@@ -77,7 +77,12 @@ export default function RootNavigator() {
       <Stack.Navigator
         screenOptions={{
           headerStyle: { backgroundColor: colors.bg },
-          headerTitleStyle: { color: colors.text },
+          headerShadowVisible: false,
+          headerTitleStyle: {
+            color: colors.text,
+            fontFamily: fonts.heading,
+            fontSize: 18,
+          },
           headerTintColor: colors.text,
           contentStyle: { backgroundColor: colors.bg },
         }}
