@@ -53,20 +53,36 @@ router.post(
           captionEndMs || '∞'
         }]ms queue: active=${transcribeQueue.active} pending=${transcribeQueue.pending}`
       );
-      const { language: detected, segments: rawWords } = await transcribeQueue.enqueue(
+      const { language: detected, segments: rawSegments } = await transcribeQueue.enqueue(
         () => runWhisper(wav, { language })
       );
 
       // Whisper output is 0-relative to the trimmed WAV. Shift back so
       // mobile project timestamps align with the original full video.
       const offset = captionStartMs;
-      const words = rawWords.map((w, i) => ({
-        text: w.text,
-        startMs: w.startMs + offset,
-        endMs: w.endMs + offset,
-        id: `w_${i}`,
+      const shifted = rawSegments.map((s, i) => ({
+        ...s,
+        startMs: s.startMs + offset,
+        endMs: s.endMs + offset,
+        id: `seg_${i}`,
       }));
-      const segments = groupWordsIntoSentences(words);
+
+      // Word-level mode (-ml 1 -sow): each Whisper segment is one word, so
+      // we group them into display sentences. Sentence-level mode: Whisper
+      // already produced sentence segments — grouping them again would create
+      // mega-captions with dozens of words, so we return them as-is.
+      // The mobile app uses segmentsToWords() as a fallback when words=[].
+      const wordLevel =
+        String(process.env.WHISPER_WORD_LEVEL ?? 'true').toLowerCase() !== 'false';
+
+      let segments, words;
+      if (wordLevel) {
+        words = shifted.map((w, i) => ({ ...w, id: `w_${i}` }));
+        segments = groupWordsIntoSentences(words);
+      } else {
+        segments = shifted;
+        words = [];
+      }
 
       res.json({
         language: detected,
