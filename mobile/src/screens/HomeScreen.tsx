@@ -79,16 +79,9 @@ export default function HomeScreen() {
           <ActionCard
             icon="images-outline"
             tint={colors.accent}
-            title="Upload"
-            subtitle="From gallery"
+            title="Upload from gallery"
+            subtitle="Caption an existing video"
             onPress={() => nav.navigate('Upload')}
-          />
-          <ActionCard
-            icon="mic-outline"
-            tint={colors.primary}
-            title="Record"
-            subtitle="New clip"
-            onPress={() => nav.navigate('Record')}
           />
         </View>
 

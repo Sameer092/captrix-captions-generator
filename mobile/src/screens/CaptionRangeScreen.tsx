@@ -136,11 +136,6 @@ export default function CaptionRangeScreen() {
               icon="sparkles-outline"
               onPress={() => goNext(isWholeVideo)}
             />
-            <Button
-              title="Use whole video"
-              variant="ghost"
-              onPress={() => goNext(true)}
-            />
           </View>
         </View>
       </ScrollView>
