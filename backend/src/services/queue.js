@@ -1,9 +1,3 @@
-/**
- * Tiny in-memory FIFO job queue. Used to serialise CPU/GPU-heavy work
- * (whisper transcription, ffmpeg burn) so two simultaneous client
- * requests don't fight for the same hardware and finish 4× slower than
- * if they'd just queued.
- */
 export class JobQueue {
   constructor(name, concurrency = 1) {
     this.name = name;
@@ -20,10 +14,6 @@ export class JobQueue {
     return this.running;
   }
 
-  /**
-   * Enqueue a function and resolve with whatever it returns. The function
-   * is called when a slot opens up.
-   */
   enqueue(fn) {
     return new Promise((resolve, reject) => {
       this.queue.push({ fn, resolve, reject });
@@ -50,8 +40,5 @@ export class JobQueue {
   }
 }
 
-// Singletons used by the routes. Whisper is heavily Metal-bound on M1 —
-// running two at once tanks throughput, so concurrency=1. Ffmpeg burn is
-// less GPU-bound; allow 2 concurrent.
 export const transcribeQueue = new JobQueue('transcribe', 1);
 export const exportQueue = new JobQueue('export', 2);

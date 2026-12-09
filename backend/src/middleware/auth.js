@@ -10,23 +10,14 @@ const init = () => {
   const sa = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (sa && fs.existsSync(sa)) {
     const serviceAccount = JSON.parse(fs.readFileSync(sa, 'utf8'));
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount),
-    });
+    admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
     enabled = true;
     console.log('[captrix] Firebase Admin initialized — auth verification ON');
   } else {
-    console.log(
-      '[captrix] FIREBASE_SERVICE_ACCOUNT not set — auth verification DISABLED (dev mode)'
-    );
+    console.log('[captrix] FIREBASE_SERVICE_ACCOUNT not set — auth verification DISABLED (dev mode)');
   }
 };
 
-/**
- * Verify the Bearer token if Firebase Admin is configured. In dev mode
- * (no service account), this middleware is a no-op so you can iterate
- * quickly. Always configure auth before exposing the backend publicly.
- */
 export const verifyFirebaseToken = async (req, res, next) => {
   init();
   if (!enabled) return next();
