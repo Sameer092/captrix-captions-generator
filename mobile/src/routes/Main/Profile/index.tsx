@@ -66,7 +66,7 @@ function Profile({ user, signOut }) {
         <View style={styles.section}>
           <InfoRow icon="person-circle-outline" label="Account" value={user?.email ?? '—'} />
           <View style={styles.divider} />
-          <InfoRow icon="key-outline" label="Sign-in method" value={user?.email ? 'Email' : 'Google'} />
+          <InfoRow icon="key-outline" label="Sign-in method" value={user?.providerId === 'google.com' ? 'Google' : 'Email'} />
           <View style={styles.divider} />
           <InfoRow icon="cube-outline" label="App version" value={version} />
         </View>

@@ -7,7 +7,7 @@ import colors from '@colors';
 import { Black, Bold, Regular } from '@fonts';
 import { wp, hp, formatTime } from '@utils/utilities';
 import * as ProjectActions from '@store/Project/actions';
-import { saveProject } from '@store/Project/api';
+import { saveProject, warnIfNotSynced } from '@store/Project/api';
 
 const POSITIONS = [
   { key: null, label: 'Default' },
@@ -71,7 +71,7 @@ function Editor({ navigation, project, updateSegment, setSegmentPosition }) {
               {project.language ?? 'auto'}
             </Text>
             <Text style={styles.helper}>
-              Tap any caption to edit the text. Adjustments are saved automatically.
+              Tap any caption to edit the text. Changes apply to the preview and the export.
             </Text>
           </View>
         }
@@ -81,7 +81,7 @@ function Editor({ navigation, project, updateSegment, setSegmentPosition }) {
               label="Preview with captions"
               icon="eye-outline"
               onPress={() => {
-                saveProject(project);
+                saveProject(project).then(warnIfNotSynced);
                 navigation.navigate('Preview');
               }}
             />

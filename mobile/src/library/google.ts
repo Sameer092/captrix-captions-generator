@@ -6,7 +6,6 @@ WebBrowser.maybeCompleteAuthSession();
 
 export const useGoogleAuth = () =>
   Google.useIdTokenAuthRequest({
-    expoClientId: GOOGLE_AUTH.expoClientId,
     iosClientId: GOOGLE_AUTH.iosClientId,
     androidClientId: GOOGLE_AUTH.androidClientId,
     webClientId: GOOGLE_AUTH.webClientId,

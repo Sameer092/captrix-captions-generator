@@ -7,7 +7,7 @@ import colors from '@colors';
 import { Black, Regular } from '@fonts';
 import { wp, hp, newId } from '@utils/utilities';
 import * as ProjectActions from '@store/Project/actions';
-import { saveProject } from '@store/Project/api';
+import { saveProject, warnIfNotSynced } from '@store/Project/api';
 
 function Processing({ navigation, route, user, transcribe, setProject }) {
   const { videoUri, captionStartMs = 0, captionEndMs = 0 } = route.params;
@@ -31,12 +31,11 @@ function Processing({ navigation, route, user, transcribe, setProject }) {
         });
         if (cancelled) return;
         setStage('Saving project…');
-        const durationMs =
-          words.length > 0
-            ? Math.max(...words.map((w) => w.endMs))
-            : segments.length > 0
-              ? Math.max(...segments.map((s) => s.endMs))
-              : 0;
+        if (segments.length === 0) {
+          throw new Error('No speech was found in this video. Try a different clip or range.');
+        }
+        const timed = words.length > 0 ? words : segments;
+        const durationMs = timed.reduce((max, item) => Math.max(max, item.endMs), 0);
         const project = {
           id: newId('proj'),
           ownerUid: user.uid,
@@ -50,7 +49,7 @@ function Processing({ navigation, route, user, transcribe, setProject }) {
           updatedAt: Date.now(),
         };
         setProject(project);
-        saveProject(project);
+        saveProject(project).then(warnIfNotSynced);
         navigation.replace('Editor');
       } catch (e) {
         if (!cancelled) setError(e.message || 'Something went wrong.');

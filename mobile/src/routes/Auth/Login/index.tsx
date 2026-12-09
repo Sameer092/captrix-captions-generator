@@ -43,7 +43,7 @@ function Login({ navigation, signIn, signInWithGoogle, showHUD, hideHUD }) {
   const submit = async (values) => {
     showHUD('Signing in');
     try {
-      await signIn(values);
+      await signIn({ email: values.email.trim(), password: values.password });
     } catch (e) {
       Alert.alert('Sign in failed', e.message || 'Check your credentials.');
     } finally {

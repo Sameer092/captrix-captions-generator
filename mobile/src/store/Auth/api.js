@@ -16,6 +16,7 @@ export const toAppUser = (u) =>
         email: u.email,
         displayName: u.displayName,
         photoURL: u.photoURL,
+        providerId: u.providerData?.[0]?.providerId ?? null,
       }
     : null;
 
