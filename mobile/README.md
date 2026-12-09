@@ -25,12 +25,24 @@ iOS simulator. (Camera recording works best on a real device.)
 2. Copy the config into `.env` (see `.env.example`).
 3. In Firebase Console → Authentication → Sign-in method, enable
    **Email/Password** and **Google**.
-4. Create OAuth client IDs in Google Cloud Console (one each for iOS,
-   Android, Web and Expo Go) and add them to `.env`.
+4. Create OAuth client IDs in Google Cloud Console (iOS, Android and Web)
+   and add them to `.env`.
 
 ## Configure Firestore
 
-Create a `projects` collection. Use the security rules suggested in the root README.
+Create the database, then paste `../firebase/firestore.rules` into
+Firebase Console → Firestore Database → Rules and publish. Each project
+document is readable and writable only by its owner.
+
+## Scripts
+
+```bash
+npm run lint   # ESLint
+npm test       # Jest: reducers and rolling-caption logic
+```
+
+`npm install` relies on `.npmrc` (`legacy-peer-deps=true`) because
+`redux-persist-transform-immutable` declares an old peer version.
 
 ## Folder layout
 

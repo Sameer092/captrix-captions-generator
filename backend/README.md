@@ -10,7 +10,7 @@ No external paid APIs are used.
 ## Prerequisites
 
 - **macOS on Apple Silicon** (M1/M2/M3) recommended
-- **Node.js 18.17+** (`brew install node`)
+- **Node.js 20+** (`brew install node`)
 - **FFmpeg** (`brew install ffmpeg`)
 - **CMake + Xcode Command Line Tools** for building whisper.cpp:
   ```bash
@@ -23,11 +23,11 @@ No external paid APIs are used.
 ```bash
 cd Captrix/backend
 npm install
-cp .env.example .env
+cp .env.example .env          # then set FIREBASE_PROJECT_ID
 
-# Build whisper.cpp with Metal acceleration and download the base model.
-# Takes a few minutes the first time.
-bash scripts/setup-whisper.sh
+# Build whisper.cpp with Metal acceleration and download the model that
+# .env.example points at. Takes a few minutes the first time.
+SETUP_MODEL=medium bash scripts/setup-whisper.sh
 
 npm run dev
 ```
@@ -41,18 +41,38 @@ curl http://localhost:4000/health | jq
 ```
 
 You should see `whisper.binExists: true` and `whisper.modelExists: true`.
+If the model is missing, check that `WHISPER_MODEL` in `.env` names the file you downloaded.
 
 ## Endpoints
 
-| Method | Path           | Description |
-| ------ | -------------- | ----------- |
-| GET    | `/health`      | Health + whisper config check |
-| POST   | `/transcribe`  | Multipart `video`. Returns `{ language, segments[], words[] }` |
-| POST   | `/export`      | Multipart `video` + `segments` JSON, optional `words`, `style`, trim and cuts. Burns captions, returns `{ file }` URL |
-| GET    | `/files/outputs/*.mp4` | Serves rendered videos |
+| Method | Path | Auth | Description |
+| ------ | ---- | ---- | ----------- |
+| GET  | `/health` | none | Whisper binary/model present, queue sizes |
+| POST | `/transcribe` | ID token | Multipart `video`, optional `language`, `captionStartMs`, `captionEndMs`. Returns `{ language, segments[], words[] }` |
+| POST | `/export` | ID token | Multipart `video` + `segments` JSON, optional `words`, `style`, `cuts`, `wordsPerCaption`, `trimStartMs`, `trimEndMs`, `autoEmoji`. Returns `{ file }` |
+| GET  | `/files/outputs/:name` | ID token, owner only | Downloads a rendered video |
 
-All write endpoints accept (and verify if `FIREBASE_SERVICE_ACCOUNT` is set)
-a Firebase ID token via `Authorization: Bearer ...`.
+Send the Firebase ID token as `Authorization: Bearer <token>`. Errors are JSON:
+`{ "error": "<code>" }` with one of `missing_token`, `invalid_token`,
+`no_video`, `unsupported_media`, `limit_file_size`, `invalid_input`,
+`empty_after_trim`, `rate_limited`, `server_busy`, `transcribe_failed`,
+`export_failed`, `not_found`, `internal_error`.
+
+## Auth
+
+Set `FIREBASE_PROJECT_ID` in `.env`. The server verifies each ID token against
+Google's public keys; no service-account key is needed. The server refuses to
+start when no project id is set, unless `ALLOW_UNAUTHENTICATED=true`.
+
+## Tests
+
+```bash
+npm run lint
+npm test
+```
+
+The tests start the real Express app with whisper and ffmpeg replaced by stubs,
+and call it as two different users and as an anonymous caller.
 
 ## Switching whisper models
 
