@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { FONTS } from '../config/paths.js';
 
 const FFMPEG = process.env.FFMPEG_BIN?.trim() || 'ffmpeg';
 
@@ -70,7 +72,7 @@ export const burnSubtitles = async (
   outDir,
   { preset = 'slow', crf = 16, trimStartMs = 0, trimEndMs = 0, keptRanges = null } = {},
 ) => {
-  const outPath = path.join(outDir, `captrix-${Date.now()}.mp4`);
+  const outPath = path.join(outDir, `captrix-${crypto.randomUUID()}.mp4`);
 
   const escaped = subtitlePath
     .replace(/\\/g, '\\\\')
@@ -80,7 +82,7 @@ export const burnSubtitles = async (
     .replace(/\[/g, '\\[')
     .replace(/\]/g, '\\]');
 
-  const fontsDir = path.resolve(path.dirname(subtitlePath), '..', '..', 'fonts');
+  const fontsDir = FONTS;
   const escapeFilterArg = (s) =>
     s
       .replace(/\\/g, '\\\\')
