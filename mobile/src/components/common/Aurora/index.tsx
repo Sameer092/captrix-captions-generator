@@ -1,14 +1,9 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { colors } from '@/config/theme';
-import Glow from './Glow';
+import colors from '@colors';
+import Glow from '@components/common/Glow';
 
-/**
- * Full-bleed dark backdrop with two coloured glows bleeding in from the
- * corners. Drop it as the first child of a screen container and render the
- * actual content on top.
- */
-export default function AuroraBackground() {
+function Aurora() {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Glow
@@ -26,3 +21,5 @@ export default function AuroraBackground() {
     </View>
   );
 }
+
+export default Aurora;
