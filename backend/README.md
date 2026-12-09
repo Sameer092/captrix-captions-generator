@@ -3,7 +3,7 @@
 A small Express server that runs entirely on your Mac. It accepts a video
 upload from the mobile app, extracts audio with FFmpeg, transcribes it using
 **whisper.cpp built with Apple Metal acceleration**, and (on export) burns
-the captions back into the video losslessly.
+the styled captions back into the video.
 
 No external paid APIs are used.
 
@@ -47,8 +47,8 @@ You should see `whisper.binExists: true` and `whisper.modelExists: true`.
 | Method | Path           | Description |
 | ------ | -------------- | ----------- |
 | GET    | `/health`      | Health + whisper config check |
-| POST   | `/transcribe`  | Multipart `video`. Returns `{ language, segments[] }` |
-| POST   | `/export`      | Multipart `video` + `segments` JSON. Burns captions, returns `{ file }` URL |
+| POST   | `/transcribe`  | Multipart `video`. Returns `{ language, segments[], words[] }` |
+| POST   | `/export`      | Multipart `video` + `segments` JSON, optional `words`, `style`, trim and cuts. Burns captions, returns `{ file }` URL |
 | GET    | `/files/outputs/*.mp4` | Serves rendered videos |
 
 All write endpoints accept (and verify if `FIREBASE_SERVICE_ACCOUNT` is set)
@@ -66,10 +66,15 @@ bash ./models/download-ggml-model.sh tiny.en
 bash ./models/download-ggml-model.sh medium
 ```
 
-## How lossless export works
+## How export works
 
-On export, we re-encode the video stream once (subtitle burn-in needs a
-filter graph), but we do it with x264 at `-crf 16 -preset slow` which is
-visually indistinguishable from the source. The audio stream is copied
-through with `-c:a copy`, so it is bit-for-bit identical. Original
-resolution and frame rate are preserved automatically.
+On export the video stream is re-encoded once, because burning subtitles in
+needs a filter graph. The default encoder is `h264_videotoolbox` (GPU
+accelerated on Apple Silicon) at `VT_QUALITY=60`. Set `FFMPEG_ENCODER=libx264`
+to use x264 at `-crf 16 -preset slow` instead. The audio stream is copied
+through with `-c:a copy`; when cuts are applied it is re-encoded to AAC so
+the segments can be joined. Original resolution and frame rate are kept.
+
+Captions are rendered from an ASS subtitle file, so the style, font and
+animation chosen in the app carry over. Run `bash scripts/setup-fonts.sh`
+once so libass can find the same fonts the app uses.
