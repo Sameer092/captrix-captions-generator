@@ -74,9 +74,10 @@ export async function exportVideo(localUri, segments, opts = {}) {
     );
   }
 
+  const headers = await authHeaders();
   const res = await fetch(`${BACKEND_URL}/export`, {
     method: 'POST',
-    headers: { ...(await authHeaders()) },
+    headers,
     body: form,
   });
   if (!res.ok) {
@@ -84,5 +85,5 @@ export async function exportVideo(localUri, segments, opts = {}) {
     throw new Error(`Export failed: ${res.status} ${text}`);
   }
   const data = await res.json();
-  return { url: `${BACKEND_URL}${data.file}` };
+  return { url: `${BACKEND_URL}${data.file}`, headers };
 }
