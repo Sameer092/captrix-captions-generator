@@ -10,14 +10,22 @@ import colors from '@colors';
 import { Black, Bold, Regular } from '@fonts';
 import { wp, hp } from '@utils/utilities';
 import * as ProjectActions from '@store/Project/actions';
+import * as StyleActions from '@store/Style/actions';
 
 const MODES = [0, 3, 4, 5, 6, 7, 8];
 
-function Export({ navigation, project, style, autoEmoji, exportProject }) {
+function Export({
+  navigation,
+  project,
+  style,
+  autoEmoji,
+  wordsPerCaption,
+  setWordsPerCaption,
+  exportProject,
+}) {
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState(null);
   const [outputUri, setOutputUri] = useState(null);
-  const [wordsPerCaption, setWordsPerCaption] = useState(5);
 
   if (!project) {
     return (
@@ -34,7 +42,7 @@ function Export({ navigation, project, style, autoEmoji, exportProject }) {
       setStage(
         wordsPerCaption > 0
           ? `Building rolling captions (${wordsPerCaption} words/window)…`
-          : 'Burning captions losslessly with FFmpeg…',
+          : 'Burning captions into the video with FFmpeg…',
       );
       const { url, headers } = await exportProject(project.videoUri, project.segments, {
         wordsPerCaption,
@@ -69,8 +77,12 @@ function Export({ navigation, project, style, autoEmoji, exportProject }) {
       Alert.alert('Permission needed', 'Allow photo library access to save.');
       return;
     }
-    await MediaLibrary.saveToLibraryAsync(outputUri);
-    Alert.alert('Saved', 'Video saved to your library.');
+    try {
+      await MediaLibrary.saveToLibraryAsync(outputUri);
+      Alert.alert('Saved', 'Video saved to your library.');
+    } catch (e) {
+      Alert.alert('Could not save', e.message || 'Try again.');
+    }
   };
 
   const onShare = async () => {
@@ -79,10 +91,14 @@ function Export({ navigation, project, style, autoEmoji, exportProject }) {
       Alert.alert('Sharing not available on this device.');
       return;
     }
-    await Sharing.shareAsync(outputUri, {
-      mimeType: 'video/mp4',
-      dialogTitle: 'Share your captioned video',
-    });
+    try {
+      await Sharing.shareAsync(outputUri, {
+        mimeType: 'video/mp4',
+        dialogTitle: 'Share your captioned video',
+      });
+    } catch (e) {
+      Alert.alert('Could not share', e.message || 'Try again.');
+    }
   };
 
   return (
@@ -91,8 +107,8 @@ function Export({ navigation, project, style, autoEmoji, exportProject }) {
       <View style={styles.body}>
         <Text style={styles.title}>Export</Text>
         <Text style={styles.sub}>
-          Captions render losslessly. Audio is copied bit-for-bit; original resolution and frame
-          rate are preserved.
+          Captions are burned into the video on your Mac. Original resolution and frame rate are
+          kept.
         </Text>
 
         {!outputUri && (
@@ -152,9 +168,10 @@ const connectState = (state) => ({
   project: state.Project.project.get('current'),
   style: state.Style.style.get('style'),
   autoEmoji: state.Style.style.get('autoEmoji'),
+  wordsPerCaption: state.Style.style.get('wordsPerCaption') ?? 5,
 });
 
-export default connect(connectState, { ...ProjectActions })(Export);
+export default connect(connectState, { ...ProjectActions, ...StyleActions })(Export);
 
 const styles = StyleSheet.create({
   safe: {

@@ -5,6 +5,7 @@ import { DEFAULT_STYLE, PRESETS } from '@config/captionPresets';
 const initialMap = {
   style: { ...DEFAULT_STYLE },
   autoEmoji: false,
+  wordsPerCaption: 5,
 };
 
 const CUSTOM_KEYS = [
@@ -44,6 +45,8 @@ function style(state = Map(initialMap), action) {
       return state.set('style', patch(state.get('style'), action.payload));
     case 'STYLE_APPLY_PRESET':
       return state.set('style', applyPreset(state.get('style'), action.payload));
+    case 'STYLE_WORDS_PER_CAPTION':
+      return state.set('wordsPerCaption', action.payload);
     case 'STYLE_AUTO_EMOJI':
       return state.set('autoEmoji', action.payload);
     case 'STYLE_RESET':

@@ -10,12 +10,21 @@ import { Bold, Regular } from '@fonts';
 import { wp, hp, formatTime } from '@utils/utilities';
 import { generateRollingWindow, segmentsToWords } from '@utils/rolling';
 import * as ProjectActions from '@store/Project/actions';
+import * as StyleActions from '@store/Style/actions';
 
 const MODES = [0, 3, 4, 5, 6, 7, 8];
 
-function Preview({ navigation, project, setTrim, addCut, updateCut, removeCut }) {
+function Preview({
+  navigation,
+  project,
+  wordsPerCaption,
+  setWordsPerCaption,
+  setTrim,
+  addCut,
+  updateCut,
+  removeCut,
+}) {
   const [positionMs, setPositionMs] = useState(0);
-  const [wordsPerCaption, setWordsPerCaption] = useState(5);
   const [videoDurationMs, setVideoDurationMs] = useState(0);
 
   useEffect(() => {
@@ -160,9 +169,10 @@ function Preview({ navigation, project, setTrim, addCut, updateCut, removeCut })
 
 const connectState = (state) => ({
   project: state.Project.project.get('current'),
+  wordsPerCaption: state.Style.style.get('wordsPerCaption') ?? 5,
 });
 
-export default connect(connectState, { ...ProjectActions })(Preview);
+export default connect(connectState, { ...ProjectActions, ...StyleActions })(Preview);
 
 const styles = StyleSheet.create({
   safe: {
