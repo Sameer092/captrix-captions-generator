@@ -4,10 +4,21 @@ module.exports = function (api) {
     presets: ['babel-preset-expo'],
     plugins: [
       [
-        'module-resolver',
+        require.resolve('babel-plugin-module-resolver'),
         {
+          root: ['./src'],
           alias: {
-            '@': './src',
+            '@src': './src',
+            '@store': './src/store',
+            '@library': './src/library',
+            '@config': './src/config',
+            '@utils': './src/utils',
+            '@components': './src/components',
+            '@routes': './src/routes',
+            '@stacks': './src/stacks',
+            '@assets': './assets',
+            '@colors': './src/colors',
+            '@fonts': './src/fonts',
           },
         },
       ],
