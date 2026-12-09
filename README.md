@@ -11,6 +11,33 @@
 
 ---
 
+## 📱 Screens
+
+<p align="center">
+  <img src="docs/screens/onboarding.png" width="24%" alt="Onboarding" />
+  <img src="docs/screens/login.png" width="24%" alt="Login" />
+  <img src="docs/screens/signup.png" width="24%" alt="Sign up" />
+  <img src="docs/screens/home.png" width="24%" alt="Home" />
+</p>
+<p align="center">
+  <img src="docs/screens/record.png" width="24%" alt="Record" />
+  <img src="docs/screens/caption-window.png" width="24%" alt="Caption window" />
+  <img src="docs/screens/processing.png" width="24%" alt="Generating captions" />
+  <img src="docs/screens/editor.png" width="24%" alt="Caption editor" />
+</p>
+<p align="center">
+  <img src="docs/screens/preview.png" width="24%" alt="Preview with trim and cuts" />
+  <img src="docs/screens/style.png" width="24%" alt="Caption style" />
+  <img src="docs/screens/export.png" width="24%" alt="Export" />
+  <img src="docs/screens/profile.png" width="24%" alt="Profile" />
+</p>
+
+*Onboarding, login, sign up, home · record, caption window, generating captions, caption editor · preview with trim and cuts, caption style, export, profile.*
+
+These are previews rebuilt from the app's code and filled with demo data, not captures from a real device.
+
+---
+
 ## 📖 Overview
 
 Captrix is a two-part project: an **Expo mobile app** (`mobile/`) and a **local Node backend** (`backend/`) that runs whisper.cpp and FFmpeg on your machine. The app uses Firebase for sign-in and for a backup of each project's captions (Firestore). It sends the video to the local backend for the heavy work: speech-to-text and burning the styled captions into the video. The backend checks the Firebase ID token on every request.
