@@ -1,39 +1,42 @@
 import path from 'node:path';
 import fs from 'node:fs';
-import { UPLOADS } from '../config/paths.js';
-import { extractWav } from '../services/ffmpeg.js';
-import { runWhisper } from '../services/whisper.js';
-import { transcribeQueue } from '../services/queue.js';
+import crypto from 'node:crypto';
+import { UPLOADS, removeQuietly } from '../config/paths.js';
+import { HttpError } from '../middleware/errors.js';
+import { QueueFullError } from '../services/queue.js';
+import { transcribeSchema } from '../validators/media.js';
 import { groupWordsIntoSentences } from '../utils/group.js';
 
-export const transcribe = async (req, res) => {
+export const createTranscribeController = ({ queues, media }) => async (req, res) => {
   const file = req.file;
-  if (!file) return res.status(400).json({ error: 'no_video' });
+  if (!file) throw new HttpError(400, 'no_video');
 
-  const language = req.body.language;
-  const captionStartMs = Math.max(0, parseInt(req.body.captionStartMs || '0', 10) || 0);
-  const captionEndMs = Math.max(0, parseInt(req.body.captionEndMs || '0', 10) || 0);
-
-  const tmpDir = path.join(UPLOADS, `job-${Date.now()}`);
-  fs.mkdirSync(tmpDir, { recursive: true });
+  const tmpDir = path.join(UPLOADS, `job-${crypto.randomUUID()}`);
 
   try {
-    const wav = await extractWav(file.path, tmpDir, { captionStartMs, captionEndMs });
+    const { language, captionStartMs, captionEndMs } = transcribeSchema.parse(req.body ?? {});
+    if (queues.transcribe.isFull) throw new HttpError(503, 'server_busy');
 
-    const { language: detected, segments: rawSegments } = await transcribeQueue.enqueue(() =>
-      runWhisper(wav, { language }),
-    );
+    fs.mkdirSync(tmpDir, { recursive: true });
 
-    const offset = captionStartMs;
-    const shifted = rawSegments.map((s, i) => ({
+    let result;
+    try {
+      const wav = await media.extractWav(file.path, tmpDir, { captionStartMs, captionEndMs });
+      result = await queues.transcribe.enqueue(() => media.runWhisper(wav, { language }));
+    } catch (e) {
+      if (e instanceof QueueFullError) throw new HttpError(503, 'server_busy');
+      console.error('[transcribe] error:', e);
+      throw new HttpError(500, 'transcribe_failed');
+    }
+
+    const shifted = result.segments.map((s, i) => ({
       ...s,
-      startMs: s.startMs + offset,
-      endMs: s.endMs + offset,
+      startMs: s.startMs + captionStartMs,
+      endMs: s.endMs + captionStartMs,
       id: `seg_${i}`,
     }));
 
-    const wordLevel =
-      String(process.env.WHISPER_WORD_LEVEL ?? 'true').toLowerCase() !== 'false';
+    const wordLevel = String(process.env.WHISPER_WORD_LEVEL ?? 'true').toLowerCase() !== 'false';
 
     let segments;
     let words;
@@ -45,13 +48,9 @@ export const transcribe = async (req, res) => {
       words = [];
     }
 
-    res.json({ language: detected, segments, words, captionStartMs, captionEndMs });
-  } catch (e) {
-    console.error('[transcribe] error:', e);
-    res.status(500).json({ error: 'transcribe_failed', detail: String(e?.message ?? e) });
+    res.json({ language: result.language, segments, words, captionStartMs, captionEndMs });
   } finally {
-    try {
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    } catch {}
+    removeQuietly(tmpDir);
+    removeQuietly(file.path);
   }
 };

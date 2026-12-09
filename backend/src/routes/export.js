@@ -1,10 +1,15 @@
 import { Router } from 'express';
-import { uploadVideo } from '../middleware/upload.js';
-import { verifyFirebaseToken } from '../middleware/auth.js';
-import { exportVideo } from '../controllers/exportController.js';
+import { asyncHandler } from '../middleware/errors.js';
+import { createExportController } from '../controllers/exportController.js';
 
-const router = Router();
-
-router.post('/', verifyFirebaseToken, uploadVideo.single('video'), exportVideo);
-
-export default router;
+export const createExportRouter = ({ auth, limiter, upload, ...deps }) => {
+  const router = Router();
+  router.post(
+    '/',
+    auth,
+    limiter,
+    upload.single('video'),
+    asyncHandler(createExportController(deps)),
+  );
+  return router;
+};

@@ -20,7 +20,7 @@ const msToAss = (ms) => {
 };
 
 const escapeAssText = (text) =>
-  text
+  String(text ?? '')
     .replace(/\\/g, '\\\\')
     .replace(/\{/g, '(')
     .replace(/\}/g, ')')
@@ -94,8 +94,8 @@ export const segmentsToAss = (segments, opts = {}) => {
 
   const events = segments
     .map((s) => {
-      const start = msToAss(s.startMs);
-      const end = msToAss(s.endMs);
+      const start = msToAss(Number(s.startMs) || 0);
+      const end = msToAss(Number(s.endMs) || 0);
       const body =
         Array.isArray(s.visibleWords) && s.visibleWords.length > 0
           ? renderRollingBody(
