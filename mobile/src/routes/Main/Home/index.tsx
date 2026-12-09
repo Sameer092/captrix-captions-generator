@@ -23,8 +23,9 @@ function ActionCard({ icon, tint, title, subtitle, onPress }) {
   );
 }
 
-function Home({ navigation, user }) {
+function Home({ navigation, user, project }) {
   const name = user?.displayName || 'creator';
+  const resumable = project && user && project.ownerUid === user.uid ? project : null;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -62,6 +63,21 @@ function Home({ navigation, user }) {
           )}
         </Pressable>
 
+        {resumable ? (
+          <Pressable
+            onPress={() => navigation.navigate('Editor')}
+            style={({ pressed }) => [styles.tipCard, pressed && styles.pressed]}
+          >
+            <View style={styles.tipTitleRow}>
+              <Icon name="time-outline" size={wp(4)} color={colors.txtPrimary} />
+              <Text style={styles.tipTitle}>Continue last project</Text>
+            </View>
+            <Text style={styles.tip}>
+              {resumable.title} · {resumable.segments.length} captions
+            </Text>
+          </Pressable>
+        ) : null}
+
         <Text style={styles.sectionLabel}>Quick actions</Text>
         <View style={styles.grid}>
           <ActionCard
@@ -90,6 +106,7 @@ function Home({ navigation, user }) {
 
 const connectState = (state) => ({
   user: state.Auth.auth.get('user'),
+  project: state.Project.project.get('current'),
 });
 
 export default connect(connectState)(Home);

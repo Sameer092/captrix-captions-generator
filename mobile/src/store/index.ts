@@ -9,7 +9,7 @@ const persistConfig = {
   transforms: [immutableTransform()],
   key: 'root',
   storage: AsyncStorage,
-  whitelist: ['Style'],
+  whitelist: ['Style', 'Project'],
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
