@@ -20,6 +20,7 @@ import { PermanentMarker_400Regular } from '@expo-google-fonts/permanent-marker'
 import { Pacifico_400Regular } from '@expo-google-fonts/pacifico';
 import { store, persistor } from '@store/index';
 import Loader from '@components/common/Loader';
+import ErrorBoundary from '@components/common/ErrorBoundary';
 import Main from '@stacks/index';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -52,7 +53,9 @@ export default function App() {
         <Provider store={store}>
           <PersistGate loading={null} persistor={persistor}>
             <StatusBar style="light" />
-            <Main />
+            <ErrorBoundary>
+              <Main />
+            </ErrorBoundary>
             <Loader />
             <FlashMessage position="top" />
           </PersistGate>
