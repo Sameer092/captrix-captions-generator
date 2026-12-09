@@ -9,6 +9,7 @@ import colors, { gradients } from '@colors';
 import { Black, Bold, Medium, Regular } from '@fonts';
 import { wp, hp, getInitials } from '@utils/utilities';
 import * as AuthActions from '@store/Auth/actions';
+import * as LoaderActions from '@store/Loader/actions';
 
 function InfoRow({ icon, label, value }) {
   return (
@@ -24,7 +25,7 @@ function InfoRow({ icon, label, value }) {
   );
 }
 
-function Profile({ user, signOut }) {
+function Profile({ user, signOut, deleteAccount, showHUD, hideHUD }) {
   const version = Constants.expoConfig?.version ?? '0.1.0';
 
   const onSignOut = () =>
@@ -36,6 +37,30 @@ function Profile({ user, signOut }) {
         onPress: () => signOut().catch((e) => Alert.alert('Sign out failed', e.message)),
       },
     ]);
+
+  const runDelete = async () => {
+    showHUD('Deleting account');
+    try {
+      await deleteAccount();
+    } catch (e) {
+      Alert.alert(
+        e.code === 'auth/requires-recent-login' ? 'Sign in again first' : 'Could not delete account',
+        e.message || 'Try again.',
+      );
+    } finally {
+      hideHUD();
+    }
+  };
+
+  const onDelete = () =>
+    Alert.alert(
+      'Delete account',
+      'This permanently deletes your account and your saved projects. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: runDelete },
+      ],
+    );
 
   return (
     <SafeAreaView style={styles.safe} edges={['bottom']}>
@@ -73,6 +98,13 @@ function Profile({ user, signOut }) {
 
         <View style={{ height: hp(4) }} />
         <Button label="Sign out" icon="log-out-outline" variant="secondary" onPress={onSignOut} />
+        <Button
+          label="Delete account"
+          icon="trash-outline"
+          variant="ghost"
+          labelStyle={styles.deleteLabel}
+          onPress={onDelete}
+        />
         <Text style={styles.footer}>Made for creators · Captrix</Text>
       </ScrollView>
     </SafeAreaView>
@@ -83,9 +115,12 @@ const connectState = (state) => ({
   user: state.Auth.auth.get('user'),
 });
 
-export default connect(connectState, { ...AuthActions })(Profile);
+export default connect(connectState, { ...AuthActions, ...LoaderActions })(Profile);
 
 const styles = StyleSheet.create({
+  deleteLabel: {
+    color: colors.danger
+  },
   safe: {
     flex: 1,
     backgroundColor: colors.background
