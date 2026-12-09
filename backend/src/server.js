@@ -1,30 +1,17 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import path from 'node:path';
-import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
+import { UPLOADS, OUTPUTS, ensureDirs } from './config/paths.js';
 import healthRouter from './routes/health.js';
 import transcribeRouter from './routes/transcribe.js';
 import exportRouter from './routes/export.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const ROOT = path.resolve(__dirname, '..');
-const UPLOADS = path.join(ROOT, 'uploads');
-const OUTPUTS = path.join(ROOT, 'outputs');
-
-for (const dir of [UPLOADS, OUTPUTS]) {
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-}
+ensureDirs();
 
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
-// Static serving so the mobile app can download rendered videos.
 app.use('/files/outputs', express.static(OUTPUTS));
 
 app.use('/health', healthRouter);

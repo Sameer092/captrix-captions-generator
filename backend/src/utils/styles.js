@@ -1,13 +1,5 @@
-/**
- * Caption style schema. The mobile app sends one of these objects with
- * the export request; we serialize it into ASS Style + per-event overrides.
- *
- * MUST stay in sync with mobile/src/config/captionPresets.ts.
- */
-
 const ANIMATIONS = new Set([
-  'pop', 'bounce', 'punch', 'fade', 'glow', 'rotate',
-  'shake', 'wave', 'rise',
+  'pop', 'bounce', 'punch', 'fade', 'glow', 'rotate', 'shake', 'wave', 'rise',
 ]);
 
 const baseProto = {
@@ -110,7 +102,6 @@ const normalize = (style) => {
   return merged;
 };
 
-/** Convert hex `#RRGGBB` → ASS `&HAABBGGRR` (alpha 00 = opaque). */
 export const hexToAssColor = (hex, alpha = '00') => {
   const m = String(hex || '#FFFFFF').match(/^#?([0-9a-f]{6})$/i);
   const rgb = m ? m[1].toUpperCase() : 'FFFFFF';
@@ -120,7 +111,6 @@ export const hexToAssColor = (hex, alpha = '00') => {
   return `&H${alpha}${b}${g}${r}`;
 };
 
-/** BBGGRR-only form (no alpha byte) used inside override codes like \1c& */
 export const hexToAssOverride = (hex) => {
   const m = String(hex || '#FFFFFF').match(/^#?([0-9a-f]{6})$/i);
   const rgb = m ? m[1].toUpperCase() : 'FFFFFF';
@@ -165,13 +155,6 @@ export const resolveStyle = (style) => {
   };
 };
 
-/**
- * Build the ASS override block for the newest word given an animation type.
- * Returns the override prefix (no curly braces — caller wraps).
- *
- * Each animation runs over ~140 ms total so it fits inside the shortest
- * realistic word duration.
- */
 export const animationOverride = (animation, highlightOverride) => {
   const colour = highlightOverride ? `\\1c${highlightOverride}` : '';
   switch (animation) {
@@ -191,7 +174,6 @@ export const animationOverride = (animation, highlightOverride) => {
     case 'fade':
       return `${colour}\\alpha&HFF&\\t(0,180,\\alpha&H00&)`;
     case 'glow':
-      // \blur and \shad combined: starts blurry + transparent, settles.
       return (
         `${colour}\\alpha&HFF&\\blur8\\bord6` +
         '\\t(0,200,\\alpha&H00&\\blur0\\bord4)'
@@ -202,7 +184,6 @@ export const animationOverride = (animation, highlightOverride) => {
         '\\t(0,150,\\alpha&H00&\\frz0\\fscx100\\fscy100)'
       );
     case 'shake':
-      // Rotation jitter that runs while the word is on screen.
       return (
         `${colour}\\alpha&HFF&\\fscx100\\fscy100` +
         '\\t(0,40,\\alpha&H00&)' +
@@ -212,7 +193,6 @@ export const animationOverride = (animation, highlightOverride) => {
         '\\t(240,320,\\frz0)'
       );
     case 'wave':
-      // Vertical scale oscillation — text appears to "breathe" in.
       return (
         `${colour}\\alpha&HFF&\\fscx100\\fscy70` +
         '\\t(0,80,\\alpha&H00&\\fscy115)' +
@@ -220,8 +200,6 @@ export const animationOverride = (animation, highlightOverride) => {
         '\\t(160,220,\\fscy100)'
       );
     case 'rise':
-      // Vertical scale grows from 0 to 100 — fakes a slide-up from below
-      // because the text grows upward from its baseline anchor.
       return (
         `${colour}\\alpha&HFF&\\fscx105\\fscy0` +
         '\\t(0,160,\\alpha&H00&\\fscx100\\fscy100)'

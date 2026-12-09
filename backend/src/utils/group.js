@@ -1,10 +1,3 @@
-/**
- * Group word-level segments back into sentence-like chunks for the editor
- * to display. Heuristics:
- *   - Cap at maxWords words per group (default 8)
- *   - Break early on a long pause between words (default 600 ms)
- *   - Break early when a word ends in `.`, `!`, or `?`
- */
 export const groupWordsIntoSentences = (words, opts = {}) => {
   const maxWords = opts.maxWords || 8;
   const pauseMs = opts.pauseMs || 600;

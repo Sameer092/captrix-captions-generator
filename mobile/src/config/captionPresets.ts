@@ -1,10 +1,6 @@
-import type { CaptionStyle, CaptionPreset } from '@/types';
+import { Platform } from 'react-native';
 
-/**
- * Presets MUST stay in sync with backend/src/utils/styles.js so the in-app
- * preview matches the burned-in export.
- */
-export const PRESETS: Record<Exclude<CaptionPreset, 'custom'>, CaptionStyle> = {
+export const PRESETS = {
   'tiktok-yellow': {
     preset: 'tiktok-yellow',
     fontFamily: 'Helvetica',
@@ -150,7 +146,7 @@ export const PRESETS: Record<Exclude<CaptionPreset, 'custom'>, CaptionStyle> = {
   },
 };
 
-export const PRESET_LIST: Array<{ key: CaptionPreset; label: string }> = [
+export const PRESET_LIST = [
   { key: 'tiktok-yellow', label: 'TikTok Yellow' },
   { key: 'highlight-pink', label: 'Pink Pop' },
   { key: 'karaoke-green', label: 'Karaoke' },
@@ -164,7 +160,7 @@ export const PRESET_LIST: Array<{ key: CaptionPreset; label: string }> = [
   { key: 'old-school', label: 'Old School' },
 ];
 
-export const ANIMATION_LIST: Array<{ key: import('@/types').CaptionAnimation; label: string }> = [
+export const ANIMATION_LIST = [
   { key: 'pop', label: 'Pop' },
   { key: 'bounce', label: 'Bounce' },
   { key: 'punch', label: 'Punch' },
@@ -176,14 +172,12 @@ export const ANIMATION_LIST: Array<{ key: import('@/types').CaptionAnimation; la
   { key: 'rise', label: 'Rise' },
 ];
 
-export const FONT_LIST: Array<{ key: import('@/types').CaptionFontFamily; label: string }> = [
-  // Bundled stylish — these load identically on iOS + Android via expo-font
+export const FONT_LIST = [
   { key: 'Inter', label: 'Inter' },
   { key: 'Poppins', label: 'Poppins' },
   { key: 'Bebas Neue', label: 'Bebas Neue' },
   { key: 'Permanent Marker', label: 'Marker' },
   { key: 'Pacifico', label: 'Pacifico' },
-  // System fonts (iOS shows the actual face; Android falls back to default)
   { key: 'Helvetica', label: 'Helvetica' },
   { key: 'Avenir Next', label: 'Avenir' },
   { key: 'Futura', label: 'Futura' },
@@ -201,28 +195,7 @@ export const FONT_LIST: Array<{ key: import('@/types').CaptionFontFamily; label:
   { key: 'Times New Roman', label: 'Times' },
 ];
 
-import { Platform } from 'react-native';
-import type { CaptionFontFamily } from '@/types';
-
-/**
- * The font names we send to the BACKEND are real names libass resolves on
- * macOS (Helvetica, Arial Black, Impact, etc.). React Native's preview
- * runs on the user's PHONE — Android doesn't ship Helvetica/Verdana/
- * Comic Sans/Impact, so passing those names triggers warnings and the
- * font silently falls back to the system default anyway.
- *
- * This map gives RN a platform-safe equivalent so the in-app preview
- * looks reasonable. The exported video is unaffected — that uses the
- * original CaptionStyle.fontFamily.
- */
-/**
- * Font names we ship to the BACKEND are real macOS / libass-resolvable
- * names. The PHONE-SIDE preview only has the OS's built-in fonts, plus
- * any TTFs we've bundled via expo-font. Everything else falls back to
- * the system default. We rely on fontWeight to convey "Black/Impact"
- * heaviness without naming a missing font.
- */
-const BUNDLED_FONTS = new Set<CaptionFontFamily>([
+const BUNDLED_FONTS = new Set([
   'Inter',
   'Poppins',
   'Bebas Neue',
@@ -230,14 +203,9 @@ const BUNDLED_FONTS = new Set<CaptionFontFamily>([
   'Pacifico',
 ]);
 
-export const previewFontFamily = (
-  family: CaptionFontFamily
-): string | undefined => {
-  // Bundled via expo-font on both platforms.
+export const previewFontFamily = (family) => {
   if (BUNDLED_FONTS.has(family)) return family;
   if (Platform.OS === 'ios') return family;
-  // Android: only the small set built into the OS is safe. Everything
-  // else returns undefined so RN uses the system default — no warnings.
   switch (family) {
     case 'Courier New':
       return 'monospace';
@@ -245,27 +213,19 @@ export const previewFontFamily = (
     case 'Times New Roman':
       return 'serif';
     default:
-      return undefined; // system default sans
+      return undefined;
   }
 };
 
-export const HIGHLIGHT_PALETTE: string[] = [
-  '#FFEA00', // yellow
-  '#FF3B7C', // pink
-  '#3FE07A', // lime
-  '#3FB6FF', // sky blue
-  '#FF8A00', // orange
-  '#7C5CFF', // purple
-  '#FF4242', // red
-  '#FFFFFF', // plain white
+export const HIGHLIGHT_PALETTE = [
+  '#FFEA00',
+  '#FF3B7C',
+  '#3FE07A',
+  '#3FB6FF',
+  '#FF8A00',
+  '#7C5CFF',
+  '#FF4242',
+  '#FFFFFF',
 ];
 
-export const FONT_SIZE_PX: Record<string, number> = {
-  xs: 13,
-  sm: 17,
-  md: 22,
-  lg: 28,
-  xl: 36,
-};
-
-export const DEFAULT_STYLE: CaptionStyle = PRESETS['tiktok-yellow'];
+export const DEFAULT_STYLE = PRESETS['tiktok-yellow'];
