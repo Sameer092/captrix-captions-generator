@@ -1,6 +1,13 @@
+export class QueueFullError extends Error {
+  constructor(name) {
+    super(`${name} queue is full`);
+  }
+}
+
 export class JobQueue {
-  constructor(name, concurrency = 1) {
+  constructor(name, concurrency = 1, maxQueued = 10) {
     this.name = name;
+    this.maxQueued = Math.max(1, maxQueued);
     this.concurrency = Math.max(1, concurrency);
     this.running = 0;
     this.queue = [];
@@ -14,7 +21,12 @@ export class JobQueue {
     return this.running;
   }
 
+  get isFull() {
+    return this.queue.length >= this.maxQueued;
+  }
+
   enqueue(fn) {
+    if (this.isFull) return Promise.reject(new QueueFullError(this.name));
     return new Promise((resolve, reject) => {
       this.queue.push({ fn, resolve, reject });
       this.#drain();
@@ -40,5 +52,3 @@ export class JobQueue {
   }
 }
 
-export const transcribeQueue = new JobQueue('transcribe', 1);
-export const exportQueue = new JobQueue('export', 2);

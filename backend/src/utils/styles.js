@@ -120,13 +120,17 @@ export const hexToAssOverride = (hex) => {
   return `&H${b}${g}${r}&`;
 };
 
+const SAFE_FONT = /^[A-Za-z0-9 _-]{1,60}$/;
+
+const safeFontName = (name) => (typeof name === 'string' && SAFE_FONT.test(name) ? name : 'Helvetica');
+
 export const resolveStyle = (style) => {
   const s = normalize(style);
   let customPos = null;
   if (
     s.customPosition &&
-    typeof s.customPosition.xPct === 'number' &&
-    typeof s.customPosition.yPct === 'number'
+    Number.isFinite(s.customPosition.xPct) &&
+    Number.isFinite(s.customPosition.yPct)
   ) {
     customPos = {
       xPx: Math.round(s.customPosition.xPct * 1280),
@@ -134,7 +138,7 @@ export const resolveStyle = (style) => {
     };
   }
   return {
-    fontName: s.fontFamily || 'Helvetica',
+    fontName: safeFontName(s.fontFamily),
     fontSize: FONT_SIZE_PX[s.fontSize] || FONT_SIZE_PX.md,
     primaryColour: hexToAssColor(s.baseColor),
     secondaryColour: '&H000000FF',

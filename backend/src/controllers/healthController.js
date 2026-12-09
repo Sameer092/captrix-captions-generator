@@ -1,22 +1,19 @@
 import fs from 'node:fs';
-import { transcribeQueue, exportQueue } from '../services/queue.js';
 
-export const getHealth = (_req, res) => {
-  const whisperBin = process.env.WHISPER_BIN || '';
-  const whisperModel = process.env.WHISPER_MODEL || '';
+const exists = (file) => Boolean(file) && fs.existsSync(file);
+
+export const createHealthController = ({ queues }) => (_req, res) => {
   res.json({
     ok: true,
     service: 'captrix-backend',
     time: new Date().toISOString(),
     whisper: {
-      bin: whisperBin,
-      binExists: whisperBin ? fs.existsSync(whisperBin) : false,
-      model: whisperModel,
-      modelExists: whisperModel ? fs.existsSync(whisperModel) : false,
+      binExists: exists(process.env.WHISPER_BIN),
+      modelExists: exists(process.env.WHISPER_MODEL),
     },
     queues: {
-      transcribe: { active: transcribeQueue.active, pending: transcribeQueue.pending },
-      export: { active: exportQueue.active, pending: exportQueue.pending },
+      transcribe: { active: queues.transcribe.active, pending: queues.transcribe.pending },
+      export: { active: queues.export.active, pending: queues.export.pending },
     },
   });
 };

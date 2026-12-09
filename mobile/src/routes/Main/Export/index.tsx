@@ -36,7 +36,7 @@ function Export({ navigation, project, style, autoEmoji, exportProject }) {
           ? `Building rolling captions (${wordsPerCaption} words/window)…`
           : 'Burning captions losslessly with FFmpeg…',
       );
-      const { url } = await exportProject(project.videoUri, project.segments, {
+      const { url, headers } = await exportProject(project.videoUri, project.segments, {
         wordsPerCaption,
         words: project.words,
         style,
@@ -47,7 +47,11 @@ function Export({ navigation, project, style, autoEmoji, exportProject }) {
       });
       setStage('Downloading rendered video…');
       const target = `${FileSystem.documentDirectory}captrix-${Date.now()}.mp4`;
-      const dl = await FileSystem.downloadAsync(url, target);
+      const dl = await FileSystem.downloadAsync(url, target, { headers });
+      if (dl.status !== 200) {
+        await FileSystem.deleteAsync(target, { idempotent: true });
+        throw new Error(`Download failed (${dl.status}).`);
+      }
       setOutputUri(dl.uri);
       setStage(null);
     } catch (e) {
