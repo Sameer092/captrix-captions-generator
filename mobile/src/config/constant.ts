@@ -17,8 +17,6 @@ export const FIREBASE_CONFIG = {
 };
 
 export const GOOGLE_AUTH = {
-  expoClientId:
-    process.env.EXPO_PUBLIC_GOOGLE_EXPO_CLIENT_ID || extra.googleExpoClientId,
   iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || extra.googleIosClientId,
   androidClientId:
     process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || extra.googleAndroidClientId,
