@@ -6,8 +6,19 @@ import {
   onAuthStateChanged,
   GoogleAuthProvider,
   signInWithCredential,
+  sendPasswordResetEmail,
+  deleteUser,
 } from 'firebase/auth';
-import { auth } from '@library/firebase';
+import { collection, deleteDoc, getDocs, query, where } from 'firebase/firestore';
+import { auth, db } from '@library/firebase';
+
+const RECENT_SIGN_IN_MS = 4 * 60 * 1000;
+
+const reauthError = () => {
+  const error = new Error('Sign out, sign in again, then delete your account.');
+  error.code = 'auth/requires-recent-login';
+  return error;
+};
 
 export const toAppUser = (u) =>
   u
@@ -43,6 +54,34 @@ export async function signInWithGoogleIdToken(idToken) {
 
 export async function signOut() {
   await firebaseSignOut(auth);
+}
+
+export async function sendPasswordReset(email) {
+  try {
+    await sendPasswordResetEmail(auth, email);
+  } catch (e) {
+    if (e.code !== 'auth/user-not-found') throw e;
+  }
+}
+
+export async function deleteAccount() {
+  const u = auth.currentUser;
+  if (!u) throw new Error('You are not signed in.');
+
+  const lastSignIn = Date.parse(u.metadata?.lastSignInTime ?? '');
+  if (!Number.isFinite(lastSignIn) || Date.now() - lastSignIn > RECENT_SIGN_IN_MS) {
+    throw reauthError();
+  }
+
+  const owned = await getDocs(query(collection(db, 'projects'), where('ownerUid', '==', u.uid)));
+  await Promise.all(owned.docs.map((d) => deleteDoc(d.ref)));
+
+  try {
+    await deleteUser(u);
+  } catch (e) {
+    if (e.code === 'auth/requires-recent-login') throw reauthError();
+    throw e;
+  }
 }
 
 export async function getIdToken() {
