@@ -1,28 +1,31 @@
 import 'dotenv/config';
-import express from 'express';
-import cors from 'cors';
-import { UPLOADS, OUTPUTS, ensureDirs } from './config/paths.js';
-import healthRouter from './routes/health.js';
-import transcribeRouter from './routes/transcribe.js';
-import exportRouter from './routes/export.js';
+import { UPLOADS, OUTPUTS } from './config/paths.js';
+import { loadConfig } from './config/env.js';
+import { createApp } from './app.js';
 
-ensureDirs();
+let config;
+try {
+  config = loadConfig();
+} catch (e) {
+  console.error(`[captrix] ${e.message}`);
+  process.exit(1);
+}
 
-const app = express();
-app.use(cors());
-app.use(express.json({ limit: '10mb' }));
+process.on('unhandledRejection', (reason) => {
+  console.error('[captrix] unhandled rejection:', reason);
+});
 
-app.use('/files/outputs', express.static(OUTPUTS));
+const app = createApp(config);
 
-app.use('/health', healthRouter);
-app.use('/transcribe', transcribeRouter);
-app.use('/export', exportRouter);
-
-const PORT = Number(process.env.PORT || 4000);
-const HOST = process.env.HOST || '0.0.0.0';
-
-app.listen(PORT, HOST, () => {
-  console.log(`[captrix] backend listening on http://${HOST}:${PORT}`);
+app.listen(config.port, config.host, () => {
+  console.log(`[captrix] backend listening on http://${config.host}:${config.port}`);
   console.log(`[captrix] uploads dir : ${UPLOADS}`);
   console.log(`[captrix] outputs dir : ${OUTPUTS}`);
+  if (config.allowUnauthenticated) {
+    console.warn(
+      '[captrix] WARNING: ALLOW_UNAUTHENTICATED=true. Anyone who can reach this port can use the server.',
+    );
+  } else {
+    console.log(`[captrix] verifying Firebase ID tokens for project ${config.projectId}`);
+  }
 });

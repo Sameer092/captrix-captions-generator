@@ -1,36 +1,37 @@
-import fs from 'node:fs';
-import admin from 'firebase-admin';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
 
-let initialized = false;
-let enabled = false;
+const JWKS_URL =
+  'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 
-const init = () => {
-  if (initialized) return;
-  initialized = true;
-  const sa = process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (sa && fs.existsSync(sa)) {
-    const serviceAccount = JSON.parse(fs.readFileSync(sa, 'utf8'));
-    admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
-    enabled = true;
-    console.log('[captrix] Firebase Admin initialized — auth verification ON');
-  } else {
-    console.log('[captrix] FIREBASE_SERVICE_ACCOUNT not set — auth verification DISABLED (dev mode)');
-  }
+export const LOCAL_USER = { uid: 'local' };
+
+export const createFirebaseVerifier = (projectId) => {
+  const keys = createRemoteJWKSet(new URL(JWKS_URL));
+  return async (token) => {
+    const { payload } = await jwtVerify(token, keys, {
+      issuer: `https://securetoken.google.com/${projectId}`,
+      audience: projectId,
+      algorithms: ['RS256'],
+    });
+    if (!payload.sub) throw new Error('Token has no subject');
+    return { uid: payload.sub, email: payload.email };
+  };
 };
 
-export const verifyFirebaseToken = async (req, res, next) => {
-  init();
-  if (!enabled) return next();
+export const createAuth = ({ allowUnauthenticated, verifyToken }) => async (req, res, next) => {
+  if (allowUnauthenticated) {
+    req.user = LOCAL_USER;
+    return next();
+  }
 
-  const auth = req.headers.authorization || '';
-  const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   if (!token) return res.status(401).json({ error: 'missing_token' });
 
   try {
-    const decoded = await admin.auth().verifyIdToken(token);
-    req.user = decoded;
+    req.user = await verifyToken(token);
     next();
-  } catch (e) {
-    res.status(401).json({ error: 'invalid_token', detail: String(e?.message ?? e) });
+  } catch {
+    res.status(401).json({ error: 'invalid_token' });
   }
 };
