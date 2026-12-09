@@ -3,6 +3,8 @@ import {
   signUp as signUpApi,
   signInWithGoogleIdToken as googleApi,
   signOut as signOutApi,
+  sendPasswordReset as sendPasswordResetApi,
+  deleteAccount as deleteAccountApi,
 } from './api';
 
 const setUser = (user) => (dispatch) => {
@@ -25,4 +27,21 @@ const signOut = () => async (dispatch) => {
   dispatch({ type: 'SET_USER', payload: null });
 };
 
-export { setUser, setReady, signIn, signUp, signInWithGoogle, signOut };
+const sendPasswordReset = (email) => () => sendPasswordResetApi(email);
+
+const deleteAccount = () => async (dispatch) => {
+  await deleteAccountApi();
+  dispatch({ type: 'RESET_STATE' });
+  dispatch({ type: 'SET_USER', payload: null });
+};
+
+export {
+  setUser,
+  setReady,
+  signIn,
+  signUp,
+  signInWithGoogle,
+  signOut,
+  sendPasswordReset,
+  deleteAccount,
+};

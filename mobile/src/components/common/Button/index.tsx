@@ -6,12 +6,12 @@ import colors, { gradients } from '@colors';
 import { Bold } from '@fonts';
 import { wp, hp } from '@utils/utilities';
 
-function Content({ label, loading, icon, color }) {
+function Content({ label, loading, icon, color, labelStyle }) {
   if (loading) return <ActivityIndicator color={color} />;
   return (
     <View style={styles.row}>
       {icon ? <Icon name={icon} size={wp(4.6)} color={color} /> : null}
-      <Text style={[styles.label, { color }]}>{label}</Text>
+      <Text style={[styles.label, { color }, labelStyle]}>{label}</Text>
     </View>
   );
 }
@@ -33,7 +33,7 @@ function Button({ label, onPress, loading, disabled, icon, variant = 'primary', 
           end={{ x: 1, y: 1 }}
           style={styles.button}
         >
-          <Content label={label} loading={loading} icon={icon} color={colors.white} />
+          <Content label={label} loading={loading} icon={icon} color={colors.white} labelStyle={labelStyle} />
         </LinearGradient>
       </TouchableOpacity>
     );
@@ -54,7 +54,7 @@ function Button({ label, onPress, loading, disabled, icon, variant = 'primary', 
         buttonStyle,
       ]}
     >
-      <Content label={label} loading={loading} icon={icon} color={color} />
+      <Content label={label} loading={loading} icon={icon} color={color} labelStyle={labelStyle} />
     </TouchableOpacity>
   );
 }

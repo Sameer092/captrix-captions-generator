@@ -7,3 +7,4 @@ export { default as EmptyState } from './EmptyState';
 export { default as Aurora } from './Aurora';
 export { default as Glow } from './Glow';
 export { default as BrandMark } from './BrandMark';
+export { default as ErrorBoundary } from './ErrorBoundary';

@@ -28,7 +28,7 @@ const schema = Yup.object().shape({
 
 let enhancer = connect(null, { ...AuthActions, ...LoaderActions });
 
-function Login({ navigation, signIn, signInWithGoogle, showHUD, hideHUD }) {
+function Login({ navigation, signIn, signInWithGoogle, sendPasswordReset, showHUD, hideHUD }) {
   const [request, response, promptAsync] = useGoogleAuth();
 
   useEffect(() => {
@@ -46,6 +46,23 @@ function Login({ navigation, signIn, signInWithGoogle, showHUD, hideHUD }) {
       await signIn({ email: values.email.trim(), password: values.password });
     } catch (e) {
       Alert.alert('Sign in failed', e.message || 'Check your credentials.');
+    } finally {
+      hideHUD();
+    }
+  };
+
+  const resetPassword = async (rawEmail) => {
+    const email = rawEmail.trim();
+    if (!Yup.string().email().required().isValidSync(email)) {
+      Alert.alert('Reset password', 'Enter your email address first.');
+      return;
+    }
+    showHUD('Sending reset link');
+    try {
+      await sendPasswordReset(email);
+      Alert.alert('Check your email', `If an account exists for ${email}, a reset link is on its way.`);
+    } catch (e) {
+      Alert.alert('Could not send reset link', e.message || 'Try again.');
     } finally {
       hideHUD();
     }
@@ -92,6 +109,13 @@ function Login({ navigation, signIn, signInWithGoogle, showHUD, hideHUD }) {
                   icon="lock-closed-outline"
                   error={touched.password && errors.password}
                 />
+                <TouchableOpacity
+                  onPress={() => resetPassword(values.email)}
+                  style={styles.forgot}
+                  hitSlop={8}
+                >
+                  <Text style={styles.link}>Forgot password?</Text>
+                </TouchableOpacity>
                 <Button label="Sign in" onPress={handleSubmit} />
                 <View style={styles.divider}>
                   <View style={styles.line} />
@@ -124,6 +148,9 @@ function Login({ navigation, signIn, signInWithGoogle, showHUD, hideHUD }) {
 export default enhancer(Login);
 
 const styles = StyleSheet.create({
+  forgot: {
+    alignSelf: 'flex-end'
+  },
   safe: {
     flex: 1,
     backgroundColor: colors.background
